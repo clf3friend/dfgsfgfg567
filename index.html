@@ -375,6 +375,14 @@ html[data-theme="rs"] .skill .sl{color:var(--ye);font-size:22px;flex:none}
 html[data-theme="rs"] .skill .sn{min-width:0;overflow:hidden}
 html[data-theme="rs"] .skill .sb{height:9px}
 html[data-theme="rs"] .totlv{color:var(--ye)}
+.mfr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 2px}
+.mfr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}.mfr>span:last-child{padding:0 3px}
+.meq{text-align:center;margin:6px 0;font-size:1.05em;overflow-x:auto;white-space:nowrap}
+table.mtab{border-collapse:collapse;margin:6px auto;font:12px Verdana,sans-serif}
+table.mtab td,table.mtab th{border:1px solid #999;padding:2px 6px;text-align:center;font-weight:normal}
+table.mtab th{background:rgba(0,0,0,.05)}
+svg.mfig{display:block;margin:6px auto;max-width:100%;height:auto}
+.ao svg.mfig{margin:0}
 </style>
 </head>
 <body>
@@ -1262,7 +1270,7 @@ const moodFor=p=>p>=70?"happy":p<50?"sad":"idle";
 const MODS = {
   bio:  {name:"Introductory Biology",  short:"INTRO BIO",  col:"#1b5e20", kind:"mcq",     fmt:"25-question MCQ · no timer", ready:true},
   chem: {name:"Introductory Chemistry",short:"INTRO CHEM", col:"#B71C1C", kind:"written", fmt:"Written · 2 hrs · 100 marks", ready:true},
-  maths:{name:"Introductory Maths",    short:"INTRO MATHS",col:"#0D47A1", kind:"written", fmt:"Written paper · format to be confirmed", ready:false},
+  maths:{name:"Introductory Maths",    short:"INTRO MATHS",col:"#0D47A1", kind:"written", fmt:"Written · 2 hrs · 100 marks", ready:true},
   phys: {name:"Introductory Physics",  short:"INTRO PHYSICS",col:"#E65100", kind:"written", fmt:"Written · 2 hrs · 100 marks", ready:true}
 };
 const TILES=["rec","set","bio","chem","maths","phys"];
@@ -1329,7 +1337,10 @@ function confOf(s){ /* "1s2 2s2 2p6" / "1s²2s²2p⁶" → {"1s":2,...}; null if
   if(used.replace(/\s/g,"").length!==t.replace(/\s/g,"").length)return null;
   return out;
 }
-const numOf=v=>{let t0=String(v).trim().replace(/−/g,"-").replace(/\s+/g,""); t0=/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?([eE]|$|[x×])/.test(t0)?t0.replace(/,/g,""):t0.replace(/,/g,"."); const t=t0.replace(/[x×]10\^?/i,"e"); if(!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t))return NaN; return parseFloat(t);};
+const numOf=v=>{let t0=normDigits(String(v).trim().replace(/[−–⁻]/g,"-").replace(/⁺/g,"+")).replace(/\s+/g,"").replace(/^[€$£]/,"").replace(/^(-)[€$£]/,"$1").replace(/[*·]10/,"x10");
+  /* a unit typed after the number ("35.5 amu", "25%", "4.2 g/cm3") is ignored – but never an exponent like e-3 or ×10^3 */
+  const um=/^(.*?\d)((?![eE][-+]?\d|[eE]$)(?![x×]\d)[a-zA-Zµμ%°Ω][a-zA-Zµμ%°Ω\/^\-0-9]*)$/.exec(t0); if(um) t0=um[1];
+t0=/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?([eE]|$|[x×])/.test(t0)?t0.replace(/,/g,""):t0.replace(/,/g,"."); const fr=/^([-+]?\d+(?:\.\d+)?)\/([-+]?\d+(?:\.\d+)?)$/.exec(t0); if(fr){const d=parseFloat(fr[2]); return d?parseFloat(fr[1])/d:NaN;} const t=t0.replace(/[x×]10\^?/i,"e"); if(!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t))return NaN; return parseFloat(t);};
 /* ---- marking: returns {got, ok[] per element} ---- */
 function markPart(p,ans){
   const m=p.m; let ok=[],frac=0;
@@ -1694,7 +1705,7 @@ ITEM("ch-propmix","c1","A",L_CH("Ch01","Matter & Measurement","2–3"),(ctx,mark
 ITEM("ch-iso-avg","c2","A",L_CH("Ch02","Atoms, Molecules & Ions","5"),(ctx,marks=5)=>{
   const [nm,sym,iso]=pickOne(ISOTOPES), avg=iso.reduce((a,[A,p,m])=>a+p*m/100,0);
   const rows=iso.map(([A,p,m])=>`<tr><td><sup>${A}</sup>${sym}</td><td>${p}%</td><td>${m}</td></tr>`).join("");
-  return num({text:`${nm[0].toUpperCase()+nm.slice(1)} has the naturally occurring isotopes below. Calculate its average (relative) atomic mass.<table class="qt"><tr><th>Isotope</th><th>Abundance</th><th>Mass (amu)</th></tr>${rows}</table>`,marks,answer:avg,unit:"amu",tolAbs:0.02,
+  return num({text:`${nm[0].toUpperCase()+nm.slice(1)} has the naturally occurring isotopes below. Calculate its average (relative) atomic mass, to 2 decimal places.<table class="qt"><tr><th>Isotope</th><th>Abundance</th><th>Mass (amu)</th></tr>${rows}</table>`,marks,answer:avg,unit:"amu",tolAbs:0.051,
     sol:`Average mass = Σ (abundance × mass) ÷ 100 = [${iso.map(([A,p,m])=>`(${p} × ${m})`).join(" + ")}] ÷ 100 = <b>${fix(avg,2)} amu</b>`,
     scheme:["Weight each isotope's mass by its % abundance","Add and divide by 100","Answer (2 d.p.) with units"]});});
 ITEM("ch-pne","c2","A",L_CH("Ch02","Atoms, Molecules & Ions","3–4"),(ctx,marks=5)=>{
@@ -3135,36 +3146,856 @@ PHYS_B.Q3.push(["ph-drop-b","ph-collision"],["ph-energy-cons","ph-gliders-b"],["
 PHYS_B.Q4.push(["ph-hydraulic-b","ph-stress"],["ph-pressure","ph-wire-b"],["ph-hydraulic-b","ph-wire-b"]);
 PHYS_B.Q5.push(["ph-waves-b","ph-speaker-b"]);
 
+/* ===================== INTRODUCTORY MATHS – real content =====================
+   Built from the Dec 2023, Aug 2024 and Dec 2025 Introductory Maths papers (with solutions), the exam-prep
+   handouts 20 (linear equations), 21 (quadratics – practical problems) and 22 (exponential & log functions,
+   incl. the Dec 2024 Q3), and the exam-type Q1/Q2 sets.
+   Exam: 2 h, 100 marks, answer ALL FOUR questions, 25 marks each:
+   Q1 linear equations + straight-line model from data · Q2 quadratics (graph, points of interest, practical)
+   Q3 indices, logs + exponential model (table, graph, solve) · Q4 sine/cosine rule + periodic (sine) function.
+   Every question is auto-marked; numbers change every time. */
+const MATHS_TOPICS={m1:"Linear equations & straight-line models",m2:"Quadratic functions",m3:"Indices, logs & exponential models",m4:"Trigonometry & periodic functions"};
+const MATHS_ITEMS=[]; const MITEM=(id,t,l,gen)=>MATHS_ITEMS.push({id,t,l,gen});
+const MSRC={L20:"Handout 20 Linear Equations (Final Exam)",N02:"Notes 02 Linear Functions & Graphs",L21:"Handout 21 Quadratic Functions – Practical Problems",
+  N04:"Notes 04 Parabola & Points of Interest",L22:"Handout 22 Exponential & Log Functions (Final Exam)"};
+/* ---------- small helpers ---------- */
+const mR=(x,d=4)=>Number((+x).toFixed(d));
+const mS=(x,d=4)=>{const v=mR(x,d)||0; return (v<0?"−":"")+String(Math.abs(v));};
+const mThou=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const mgcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;};
+const mFrac=(n,d)=>{ if(d<0){n=-n;d=-d;} if(Number.isInteger(n)&&Number.isInteger(d)){const g=mgcd(n,d)||1; n/=g; d/=g; return d===1?mS(n):`${mS(n)}/${d}`;} return mS(n/d); };
+const mFD=(n,d)=>{const f=mFrac(n,d), v=n/d; return f.includes("/")?`${f} = ${mS(v,4)}`:f;};
+const FR=(a,b)=>`<span class="mfr"><span>${a}</span><span>${b}</span></span>`;
+const nz=(a,b)=>{const o=[];for(let i=a;i<=b;i++) if(i) o.push(i); return o;};
+/* "−2x² + 2x + 3" from [[coef,"x<sup>2</sup>"],[coef,"x"],[coef,""]] */
+function mPoly(terms){ let out="";
+  terms.forEach(([c,v])=>{ if(!c) return; const a=Math.abs(c), body=(a===1&&v?"":mS(a,4))+v;
+    out+=out?` ${c<0?"−":"+"} ${body}`:(c<0?"−":"")+body; });
+  return out||"0"; }
+const mX=(c,v="x")=>c===1?v:c===-1?"−"+v:mS(c)+v;
+const mf=(lab,a,o={})=>({lab,a,tol:o.tol,tolRel:o.tolRel,unit:o.unit||"",neg:true});
+const mkM=(p,m)=>({...p,mk:m});
+/* auto() shares marks by weight; maths parts carry the exam's own mark split (mk) */
+function mAuto(o){ const ps=o.parts.filter(Boolean), q=auto({...o,parts:ps});
+  if(ps.every(p=>p.mk)&&q.parts.length===ps.length&&ps.reduce((a,p)=>a+p.mk,0)===o.marks) q.parts=q.parts.map((p,i)=>({...p,m:ps[i].mk}));
+  return q; }
+const mTable=(rows)=>`<table class="mtab">${rows.map((r,i)=>`<tr>${r.map((c,j)=>j===0?`<th>${c}</th>`:`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+const mEq=s=>`<div class="meq">${s}</div>`;
+function mTicks(a,b,n=5){const raw=(b-a)/n, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p, st=(m<1.5?1:m<3?2:m<7?5:10)*p; const out=[];
+  for(let v=Math.ceil(a/st-1e-9)*st; v<=b+1e-9; v+=st) out.push(Number(v.toFixed(10))); return out;}
+const mSamp=(f,a,b,n=60)=>{const o=[];for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;o.push([x,f(x)]);}return o;};
+const mRange=(v,pad=0.1,zero=false)=>{let lo=Math.min(...v),hi=Math.max(...v); if(zero){lo=Math.min(lo,0);hi=Math.max(hi,0);} const d=(hi-lo)||1; return [lo-d*pad,hi+d*pad];};
+/* hand-built SVG graph (same blue ramp as the app's charts) */
+function mPlot(o){
+  const W=o.w||220,H=o.h||140,L=34,R=10,T=12,B=22;
+  const X=x=>+(L+(x-o.x0)/(o.x1-o.x0)*(W-L-R)).toFixed(1), Y=y=>+(H-B-(y-o.y0)/(o.y1-o.y0)*(H-T-B)).toFixed(1);
+  const cy=y=>Y(Math.max(o.y0,Math.min(o.y1,y)));
+  let g="";
+  (o.xt||[]).forEach(t=>{g+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${H-B}" stroke="#e3e3e3"/><text x="${X(t)}" y="${H-B+10}" text-anchor="middle">${o.xf?o.xf(t):mS(t,4)}</text>`;});
+  (o.yt||[]).forEach(t=>{g+=`<line x1="${L}" y1="${Y(t)}" x2="${W-R}" y2="${Y(t)}" stroke="#e3e3e3"/><text x="${L-3}" y="${Y(t)+3}" text-anchor="end">${mS(t,3)}</text>`;});
+  const ya=o.y0<=0&&o.y1>=0?Y(0):H-B, xa=o.x0<=0&&o.x1>=0?X(0):L;
+  g+=`<line x1="${L}" y1="${ya}" x2="${W-R}" y2="${ya}" stroke="#333" stroke-width="1.2"/><line x1="${xa}" y1="${T}" x2="${xa}" y2="${H-B}" stroke="#333" stroke-width="1.2"/>`;
+  if(o.brk) g+=`<path d="M${L-4} ${H-B-10} l8 -3 m-8 7 l8 -3" stroke="#333" fill="none"/>`;
+  (o.series||[]).forEach(s=>{ const pts=s.pts.filter(p=>isFinite(p[1]));
+    if(s.dots) pts.forEach(p=>{ if(p[1]>=o.y0&&p[1]<=o.y1) g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.6" fill="${s.col||"#0D3F86"}"/>`;});
+    else g+=`<polyline points="${pts.map(p=>X(p[0])+","+cy(p[1])).join(" ")}" fill="none" stroke="${s.col||"#1E64B0"}" stroke-width="2"/>`; });
+  (o.labels||[]).forEach(([x,y,t])=>{g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="3" fill="#0D3F86"/><text x="${X(x)+4}" y="${Y(y)+(y<0?11:-4)}" font-weight="bold" font-size="9">${t}</text>`;});
+  g+=`<text x="${W-R}" y="${H-2}" text-anchor="end" font-style="italic">${o.xlab||"x"}</text><text x="${L+3}" y="${T-3}" font-style="italic">${o.ylab||"y"}</text>`;
+  return `<svg class="mfig" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||"graph"}"><g font-family="Verdana,sans-serif" font-size="8" fill="#333">${g}</g></svg>`;
+}
+
+/* ===================== m1 LINEAR EQUATIONS (Q1) ===================== */
+/* (a)(i): fractions – multiply every term by the common denominator */
+function linI(){
+  const v=rint(1,3);
+  if(v===1){ let a,b,c,d,e,den; do{a=rint(1,9);b=pickOne(nz(-9,9));c=pickOne([2,3,4,5,6,7]);d=rint(1,9);e=rint(2,12);den=a+c*d;}while((c*e-b)/den<=0||mgcd(a,c)===c&&mgcd(Math.abs(b),c)===c);
+    const lhs=mPoly([[a,"x"],[b,""]]);
+    return {eq:`${FR(lhs,c)} + ${mX(d)} = ${e}`,lcm:c,wr:[c*d,e,a*c,c+1],x:(c*e-b)/den,
+      sol:`Multiply every term by ${c}: ${c}(${FR(lhs,c)}) + ${c}(${mX(d)}) = ${c}(${e})<br>${lhs} + ${c*d}x = ${c*e}<br>${den}x = ${c*e-b} → x = ${mFD(c*e-b,den)}`}; }
+  if(v===2){ let p,r,L,x,q,s; do{[p,r]=pickN([2,3,4,5,6],2); L=p*r/mgcd(p,r); x=L*pickOne([-2,-1,1,2,3]); q=rint(1,9); s=q+x/p-x/r;}while(s<=0||s>30);
+    return {eq:`${FR(1,p)}x + ${q} = ${FR(1,r)}x + ${s}`,lcm:L,wr:[p+r,p*r===L?L*2:p*r,Math.max(p,r),Math.min(p,r)],x,
+      sol:`Multiply every term by ${L} (common multiple of ${p} and ${r}): ${mX(L/p)} + ${L*q} = ${mX(L/r)} + ${L*s}<br>${mX(L/p-L/r)} = ${L*s-L*q} → x = <b>${x}</b>`}; }
+  let p,q,x,u,w,a,b; do{[p,q]=pickN([2,3,4,5,7],2); x=rint(3,20); u=rint(1,4); w=rint(1,4); a=x-p*u; b=x-q*w;}while(a<=0||b<=0||a===b);
+  const c=u+w, L=p*q/mgcd(p,q);
+  return {eq:`${FR(`x − ${a}`,p)} + ${FR(`x − ${b}`,q)} = ${c}`,lcm:L,wr:[p+q,c*L,Math.max(p,q),L*2],x,
+    sol:`Multiply every term by ${L}: ${L/p===1?"":L/p}(x − ${a}) + ${L/q===1?"":L/q}(x − ${b}) = ${L*c}<br>${mPoly([[L/p,"x"],[-L/p*a,""]])} ${(L/q)>0?"+":""} ${mPoly([[L/q,"x"],[-L/q*b,""]])} = ${L*c}<br>${mX(L/p+L/q)} = ${L*c+L/p*a+L/q*b} → x = <b>${x}</b>`};
+}
+/* (a)(ii): cross-multiply */
+function linII(){
+  if(Math.random()<0.7){ let a,b,c,d,p,q,den; do{a=rint(1,6);b=pickOne(nz(-9,9));c=rint(1,6);d=pickOne(nz(-9,9));[p,q]=pickN([2,3,4,5,6,7,8],2);den=q*a-p*c;}while(den===0||Math.abs((p*d-q*b)/den)>40);
+    const L=mPoly([[a,"x"],[b,""]]), Rr=mPoly([[c,"x"],[d,""]]);
+    return {lhs:`${q}(${L})`,lc:q*a,ln:q*b,eq:`${FR(L,p)} = ${FR(Rr,q)}`,right:`${q}(${L}) = ${p}(${Rr})`,
+      wr:[`${p}(${L}) = ${q}(${Rr})`,`${mPoly([[q*a,"x"],[b,""]])} = ${mPoly([[p*c,"x"],[d,""]])}`,`${L} = ${p*q}(${Rr})`],x:(p*d-q*b)/den,
+      sol:`Cross-multiply: ${q}(${L}) = ${p}(${Rr})<br>${mPoly([[q*a,"x"],[q*b,""]])} = ${mPoly([[p*c,"x"],[p*d,""]])}<br>${mX(den)} = ${p*d-q*b} → x = ${mFD(p*d-q*b,den)}`}; }
+  let x,a,b,c,P,Q,g; do{x=rint(1,9);a=rint(1,6);b=rint(2,4);c=pickOne(nz(-5,6)); P=x+a; Q=b*x+c; g=mgcd(P,Q); P/=g;Q/=g;}while(Q<=0||P===Q||P>12||Q>15||P*b===Q);
+  const D=mPoly([[b,"x"],[c,""]]);
+  return {lhs:`${P}(${D})`,lc:P*b,ln:P*c,eq:`${FR(P,`x + ${a}`)} = ${FR(Q,D)}`,right:`${P}(${D}) = ${Q}(x + ${a})`,wr:[`${P}(x + ${a}) = ${Q}(${D})`,`${P*Q} = (x + ${a})(${D})`,`${P}x + ${a} = ${Q}(${D})`],x,
+    sol:`Cross-multiply: ${P}(${D}) = ${Q}(x + ${a})<br>${mPoly([[P*b,"x"],[P*c,""]])} = ${mPoly([[Q,"x"],[Q*a,""]])}<br>${mX(P*b-Q)} = ${Q*a-P*c} → x = <b>${x}</b>`};
+}
+MITEM("ma-lin-solve","m1",`${MSRC.L20} · past papers Q1(a)`,(ctx,marks=7)=>{ const A=linI(), B=linII();
+  return mAuto({text:`(i) Solve the following linear equation by finding an appropriate common denominator for both sides.${mEq(A.eq)}(ii) Solve for x.${mEq(B.eq)}`,marks,
+    sol:`(i) ${A.sol}<br>(ii) ${B.sol}`,
+    scheme:["(i) multiply every term by the common denominator, collect the x terms, solve","(ii) cross-multiply, multiply out the brackets, isolate x","Fractions or decimals are both fine – show every line"],
+    parts:[mkM(aNums("(i) The lowest common denominator – multiply every term by:",[mf("LCD",A.lcm,{tol:0})]),1),
+      mkM(aNums("(i) Solve for x (a fraction like 9/16 or a decimal):",[mf("x",A.x,{tol:0.006})]),2),
+      mkM(aNums(`(ii) Cross-multiply. Expanding ${B.lhs} gives ?x + ?:`,[mf("x coefficient",B.lc,{tol:0}),mf("number",B.ln,{tol:0})]),2),
+      mkM(aNums("(ii) x = (a fraction or 2 decimal places)",[mf("x",B.x,{tol:0.006})]),2)]});});
+
+/* (b) straight-line model from experimental data */
+const LIN_CTX=[
+  ()=>({intro:"In an experiment the velocity of a trolley was measured at various times. The velocity <b>V</b> (m/s) was recorded at times <b>t</b> (seconds) and the results are given in the table below.",
+    xs:[1,2,3,4,5,6],a:pickOne([1.6,2.4,2.8,3.2,3.6]),b:pickOne([1.5,2.5,3.4,4.9,5.2]),xv:"t",yv:"V",xn:"Time t (s)",yn:"Velocity V (m/s)",xu:"s",yu:"m/s",
+    rate:"velocity of the trolley with respect to time",ask:pickOne([10,12,15]),askTxt:x=>`the velocity of the trolley at ${x} seconds`}),
+  ()=>({intro:"A piece of elastic hangs vertically from a support, with a pan for weights attached to its free end. The length of the elastic (<b>L</b>, in cm) is measured as different weights (<b>W</b>, in newtons) are placed on the pan:",
+    xs:[15,20,25,30,35],a:pickOne([1.8,2.2,2.4,2.6]),b:pickOne([29,37,41,45]),xv:"W",yv:"L",xn:"Weight W (N)",yn:"Length L (cm)",xu:"N",yu:"cm",
+    rate:"length of the elastic with respect to the weight on the pan",ask:pickOne([50,60,70]),askTxt:x=>`the length of the elastic when ${x} N is put on the pan`}),
+  ()=>({intro:"A coiled spring is fixed to a bracket so that it hangs vertically, and a cradle for weights is attached to its free end. The extension of the spring (<b>L</b>, in cm) is measured as weights (<b>W</b>, in newtons) are placed in the cradle:",
+    xs:[25,50,75,100,125,150],a:pickOne([1.6,2.4,2.8,3.2]),b:pickOne([53,73,85,97]),xv:"W",yv:"L",xn:"Weight W (N)",yn:"Extension L (cm)",xu:"N",yu:"cm",
+    rate:"extension of the spring with respect to the weight in the cradle",ask:pickOne([90,110,170]),askTxt:x=>`the extension of the spring when ${x} N is placed in the cradle`}),
+  ()=>{let a,b; do{a=pickOne([-0.09,-0.07,-0.06,-0.08]);b=pickOne([2.24,2.1,1.96,2.3]);}while(a*22+b<0.2);
+    return {intro:"The crushing strength of a mortar (<b>F</b>, in tonnes) changes with the percentage of water (<b>W</b>) used when it is mixed:",
+    xs:[8,10,12,14,16,18],a,b,xv:"W",yv:"F",xn:"Water used W (%)",yn:"Crushing strength F (tonnes)",xu:"%",yu:"tonnes",
+    rate:"crushing strength with respect to the percentage of water used",ask:pickOne([20,22]),askTxt:x=>`the crushing strength of the mortar when ${x}% water is used`};},
+  ()=>({intro:"The resistance <b>R</b> (ohms) of a copper winding wire is measured at various temperatures <b>T</b> (°C):",
+    xs:pickOne([[50,54,59,64,68],[20,25,30,35,40,45]]),a:pickOne([0.4,0.45,0.5,0.35]),b:pickOne([95,100,104,110]),xv:"T",yv:"R",xn:"Temperature T (°C)",yn:"Resistance R (Ω)",xu:"°C",yu:"Ω",
+    rate:"resistance with respect to temperature",ask:pickOne([80,100,120]),askTxt:x=>`the resistance when the temperature is ${x} °C`}),
+  ()=>({intro:"The table shows the population (<b>P</b>, in thousand cfu) of a bacterial culture over 20 hours (<b>h</b>):",
+    xs:[0,4,8,12,16,20],a:pickOne([1.5,1.75,2.25,2.5]),b:pickOne([8,10,12,15]),xv:"h",yv:"P",xn:"Time h (hours)",yn:"Population P (thousand cfu)",xu:"hours",yu:"thousand cfu",
+    rate:"bacteria population with respect to time",ask:pickOne([6,10,14,24]),askTxt:x=>`the bacteria population after ${x} hours`}),
+  ()=>({intro:"A beaker of water is heated steadily and its temperature (<b>θ</b>, in °C) is recorded every two minutes (<b>t</b>, in minutes):",
+    xs:[0,2,4,6,8,10],a:pickOne([3.5,4.5,5.5,6]),b:pickOne([14,16,18,20]),xv:"t",yv:"θ",xn:"Time t (min)",yn:"Temperature θ (°C)",xu:"min",yu:"°C",
+    rate:"temperature with respect to time",ask:pickOne([11,12]),askTxt:x=>`the temperature of the water after ${x} minutes`}),
+  ()=>({intro:"The volume (<b>V</b>, in cm<sup>3</sup>) of a fixed mass of gas at constant pressure is measured at different temperatures (<b>T</b>, in °C):",
+    xs:[0,20,40,60,80,100],a:pickOne([0.18,0.2,0.24,0.25]),b:pickOne([50,55,60,64]),xv:"T",yv:"V",xn:"Temperature T (°C)",yn:"Volume V (cm³)",xu:"°C",yu:"cm³",
+    rate:"volume with respect to temperature",ask:pickOne([120,150]),askTxt:x=>`the volume of the gas at ${x} °C`})];
+function linGraphs(C,xs,ys){
+  const dx=xs[1]-xs[0], xr=[xs[0]-dx*0.4,xs[xs.length-1]+dx*0.4], yr=mRange(ys,0.15);
+  const P=(X,Y,xl,yl,xR,yR,brk)=>mPlot({x0:xR[0],x1:xR[1],y0:yR[0],y1:yR[1],series:[{pts:X.map((x,i)=>[x,Y[i]])},{pts:X.map((x,i)=>[x,Y[i]]),dots:1}],
+    xt:mTicks(xR[0],xR[1],4),yt:mTicks(yR[0],yR[1],4),xlab:xl,ylab:yl,brk});
+  const good=P(xs,ys,C.xv,C.yv,xr,yr,xs[0]!==0);
+  const swap=P(ys,xs,C.yv,C.xv,mRange(ys,0.15),[xs[0]-dx*0.4,xs[xs.length-1]+dx*0.4],true);
+  const flip=P(xs,ys.slice().reverse(),C.xv,C.yv,xr,yr,xs[0]!==0);
+  const m0=ys[ys.length-1]/xs[xs.length-1], yo=xs.map(x=>m0*x), oR=mRange([0,...yo],0.1);
+  const orig=P(xs,yo,C.xv,C.yv,[0,xr[1]],[Math.min(0,oR[0]),oR[1]],false);
+  return {good,wr:[swap,flip,orig]};
+}
+MITEM("ma-lin-model","m1",`${MSRC.L20} · ${MSRC.N02} · past papers Q1(b)`,(ctx,marks=18)=>{ const C=pickOne(LIN_CTX)();
+  const {xs,a,b}=C, ys=xs.map(x=>mR(a*x+b,4)), n=xs.length, dy=mR(ys[n-1]-ys[0],4), dx=xs[n-1]-xs[0];
+  const G=linGraphs(C,xs,ys), xm=(xs[1]+xs[2])/2, ym=a*xm+b, x2=(xs[n-3]+xs[n-2])/2, y2=mR(a*x2+b,3), span=Math.abs(ys[n-1]-ys[0]), xa=C.ask, ya=a*xa+b;
+  const model=`${C.yv} = ${mS(a)}${C.xv} ${b<0?"−":"+"} ${mS(Math.abs(b))}`;
+  return mAuto({text:`${C.intro}${mTable([[C.xn,...xs.map(x=>mS(x))],[C.yn,...ys.map(y=>mS(y,3))]])}
+    (i) A straight line connecting ${C.xv} and ${C.yv} is of the form ${C.yv} = a${C.xv} + b, where a and b are constants. Plot the straight line using the above data.<br>
+    (ii) The average rate of change of the ${C.rate} is a constant. Find the constant. <i>Hint: find the gradient.</i><br>
+    (iii) Use the average rate of change and one point from the table to find the equation of the straight-line model ${C.yv} = a${C.xv} + b.<br>
+    (iv) Use the equation found in (iii) to find ${C.askTxt(xa)}.`,marks,
+    sol:`(i) ${C.xv} is the independent variable (right-hand side of the model) so it goes on the horizontal axis; ${C.yv} goes on the vertical axis, with labels and units.${xs[0]!==0?" The graph does <b>not</b> start at the origin – show a break in the axis.":""} The points lie on a straight line – use a straight edge.${G.good}
+      (ii) a = (${C.yv}<sub>2</sub> − ${C.yv}<sub>1</sub>) ÷ (${C.xv}<sub>2</sub> − ${C.xv}<sub>1</sub>) = (${mS(ys[n-1])} − ${mS(ys[0])}) ÷ (${xs[n-1]} − ${xs[0]}) = ${mS(dy)} ÷ ${dx} = <b>${mS(a)}</b> ${C.yu} per ${C.xu}<br>
+      (iii) Point (${xs[0]}, ${mS(ys[0])}): ${C.yv} − ${mS(ys[0])} = ${mS(a)}(${C.xv} − ${xs[0]})<br>${C.yv} − ${mS(ys[0])} = ${mS(a)}${C.xv} ${a*xs[0]>0?"−":"+"} ${mS(Math.abs(a*xs[0]))} → <b>${model}</b><br>
+      (iv) Let ${C.xv} = ${xa}: ${C.yv} = ${mS(a)}(${xa}) ${b<0?"−":"+"} ${mS(Math.abs(b))} = <b>${mS(ya,3)} ${C.yu}</b>`,
+    scheme:["(i) 8 marks: axes the right way round, labelled with units, points plotted accurately, straight line drawn","(ii) 2 marks: gradient from two points","(iii) 5 marks: y − y₁ = m(x − x₁) with the question's own letters","(iv) 3 marks: substitute and give units"],
+    parts:[mkM(aNums(`(i) Plot it on paper (${C.xv} across, ${C.yv} up). Read from your graph: estimate ${C.yv} when ${C.xv} = ${mS(xm)}.`,[mf(C.yv,ym,{tol:Math.max(span*0.04,Math.abs(ym)*0.005,0.01),unit:C.yu})]),4),
+      mkM(aNums(`(i) Read from your graph: estimate ${C.xv} when ${C.yv} = ${mS(y2,3)}.`,[mf(C.xv,x2,{tol:Math.max(dx*0.04,Math.abs(x2)*0.005,0.01),unit:C.xu})]),4),
+      mkM(aNums(`(ii) The average rate of change (gradient a):`,[mf("a",a,{tol:Math.abs(a)*0.012+1e-6})]),2),
+      mkM(aNums(`(iii) The model ${C.yv} = a${C.xv} + b:`,[mf("a",a,{tol:Math.abs(a)*0.012+1e-6}),mf("b",b,{tol:Math.max(Math.abs(b)*0.012,0.02)})]),5),
+      mkM(aNums(`(iv) ${C.askTxt(xa).replace(/^the/,"The")}:`,[mf(C.yv,ya,{tol:Math.max(Math.abs(ya)*0.012,0.02),unit:C.yu})]),3)]});});
+
+MITEM("ma-slope","m1",`${MSRC.L20} (slope-intercept method) · Dec 2025 Q2(a)`,(ctx,marks=2)=>{
+  let A,B,C; do{A=pickOne(nz(-9,9));B=pickOne(nz(-7,7));C=pickOne(nz(-20,20));}while(Math.abs(B)===1&&Math.random()<0.7);
+  const m=-A/B, c=-C/B;
+  return mAuto({text:`Use the slope-intercept method to find the slope and intercept of the following linear equation:${mEq(`${mPoly([[A,"x"],[B,"y"],[C,""]])} = 0`)}`,marks,
+    sol:`Rearrange into y = mx + c:<br>${mX(B,"y")} = ${mPoly([[-A,"x"],[-C,""]])}<br>y = ${mFrac(-A,B)}x ${c<0?"−":"+"} ${mFrac(Math.abs(C),Math.abs(B))}<br>∴ <b>m = ${mFD(-A,B)}</b> and <b>c = ${mFD(-C,B)}</b>`,
+    scheme:["1 mark each for m and c"],
+    parts:[mkM(aNums("Slope m and intercept c (fractions like 7/3 are fine):",[mf("m",m,{tol:0.006}),mf("c",c,{tol:0.006})]),2)]});});
+
+/* ===================== m2 QUADRATICS (Q2) ===================== */
+function quadGen(){ for(let n=0;n<500;n++){
+  const a=pickOne([-3,-2,-1,1,2,3]), h=pickOne([-1.5,-1,-0.5,0.5,1,1.5]), b=-2*a*h, c=pickOne(nz(-6,6));
+  if(!Number.isInteger(b)||b===0) continue; const D=b*b-4*a*c; if(D<=0) continue;
+  const s=Math.sqrt(D)/(2*Math.abs(a)); if(s<0.4||s>2.4) continue;
+  const lo=Math.round(h-2.5), hi=lo+5, r1=h-s, r2=h+s; if(r1<lo+0.2||r2>hi-0.2) continue;
+  const f=x=>a*x*x+b*x+c; return {a,b,c,h,k:f(h),r1,r2,lo,hi,f,D}; }
+  const f=x=>-2*x*x+2*x+3; return {a:-2,b:2,c:3,h:0.5,k:3.5,r1:(1-Math.sqrt(7))/2,r2:(1+Math.sqrt(7))/2,lo:-2,hi:3,f,D:28}; }
+const qPoly=(a,b,c,v="x")=>mPoly([[a,`${v}<sup>2</sup>`],[b,v],[c,""]]);
+function quadGraphs(Q,marks){
+  const xs=[];for(let x=Q.lo;x<=Q.hi;x++)xs.push(x);
+  const P=g=>{const v=mSamp(g,Q.lo,Q.hi).map(p=>p[1]), yr=mRange(v,0.08,true);
+    return mPlot({x0:Q.lo-0.3,x1:Q.hi+0.3,y0:yr[0],y1:yr[1],series:[{pts:mSamp(g,Q.lo,Q.hi)},{pts:xs.map(x=>[x,g(x)]),dots:1}],xt:xs,yt:mTicks(yr[0],yr[1],4),xlab:"x",ylab:"y"});};
+  return {good:P(Q.f),wr:[P(x=>-Q.f(x)),P(x=>Q.f(-x)),P(x=>Q.f(x)+(Q.a<0?-3:3))]};
+}
+const qTable=Q=>{const xs=[];for(let x=Q.lo;x<=Q.hi;x++)xs.push(x);
+  return mTable([["x",...xs.map(x=>mS(x))],[mX(Q.a,"x<sup>2</sup>"),...xs.map(x=>mS(Q.a*x*x))],[(Q.b<0?"−":"+")+mX(Math.abs(Q.b)),...xs.map(x=>mS(Q.b*x))],[(Q.c<0?"−":"+")+Math.abs(Q.c),...xs.map(()=>mS(Q.c))],["y",...xs.map(x=>`<b>${mS(Q.f(x))}</b>`)]]);};
+const qRootsSol=(Q,v="x")=>`a = ${Q.a}, b = ${Q.b}, c = ${Q.c}: ${v} = [−b ± √(b<sup>2</sup> − 4ac)] ÷ 2a = [${mS(-Q.b)} ± √(${mS(Q.b*Q.b-4*Q.a*Q.c,4)})] ÷ ${mS(2*Q.a)}`;
+MITEM("ma-quad-table","m2",`${MSRC.L21} · ${MSRC.N04} · Dec 2025 Q2(b)`,(ctx,marks=11)=>{ const Q=(ctx&&ctx.q)||quadGen(); if(ctx){ ctx.q=Q; ctx.qb=true; }
+  const xs=[];for(let x=Q.lo;x<=Q.hi;x++)xs.push(x); const G=quadGraphs(Q), mx=Q.a<0?"maximum":"minimum";
+  return mAuto({text:`Neatly construct a table of values in the specified domain and graph the quadratic function:${mEq(`f(x) = ${qPoly(Q.a,Q.b,Q.c)} &nbsp;in the domain ${mS(Q.lo)} ≤ x ≤ ${mS(Q.hi)}`)}On this graph, indicate the following <b>points of interest</b>, clearly labelling each with its (x, y) coordinates: (i) the y-intercept, (ii) the roots of the function, (iii) the turning point of the function, stating whether it is a minimum or maximum point.`,marks,
+    sol:`Table of values (one row per term, then add):${qTable(Q)}${G.good}y-intercept (0, ${mS(Q.c)}); roots ≈ (${mS(Q.r1,2)}, 0) and (${mS(Q.r2,2)}, 0); turning point (${mS(Q.h)}, ${mS(Q.k,3)}) – a <b>${mx}</b> because a ${Q.a<0?"< 0 (∩ shape)":"> 0 (∪ shape)"}.`,
+    scheme:["Table of values 2 marks, graph 6 marks (pencil, smooth curve, labelled axes)","1 mark each: y-intercept, roots, turning point labelled with coordinates"],
+    parts:[mkM(aNums("Table of values – the value of f(x) for each x:",xs.map(x=>mf(`x = ${x}`,Q.f(x),{tol:0.001})),{grid:{rows:["f(x)"],cols:xs.map(x=>mS(x))}}),4),
+      mkM(aNums("Draw the graph on paper. Read from your graph (1 d.p.): the y-intercept and both roots",[mf("y-intercept",Q.c,{tol:0.3}),mf("smaller root",Q.r1,{tol:0.15}),mf("larger root",Q.r2,{tol:0.15})]),4),
+      mkM(aNums(`Read from your graph (1 d.p.): the turning point (it is a ${mx})`,[mf("x",Q.h,{tol:0.15}),mf("y",Q.k,{tol:Math.max(0.3,Math.abs(Q.k)*0.03)})]),3)]});});
+MITEM("ma-quad-verify","m2",`${MSRC.N04} · Dec 2025 Q2(c)`,(ctx,marks=8)=>{ const Q=(ctx&&ctx.q)||quadGen(); if(ctx) ctx.q=Q;
+  const sq=Math.sqrt(Q.D);
+  return mAuto({text:`${ctx&&ctx.qb?"For the function in part (b), using":"For the quadratic function"+mEq(`f(x) = ${qPoly(Q.a,Q.b,Q.c)}`)+"using"} <b>only algebraic means</b>, verify the coordinates of each point of interest:<br>(i) the y-intercept<br>(ii) the roots of the function<br>(iii) the turning point of the function`,marks,
+    sol:`(i) Let x = 0: f(0) = ${Q.a}(0)<sup>2</sup> ${Q.b<0?"−":"+"} ${Math.abs(Q.b)}(0) ${Q.c<0?"−":"+"} ${Math.abs(Q.c)} = ${mS(Q.c)} → <b>(0, ${mS(Q.c)})</b><br>
+      (ii) Let y = 0: ${qRootsSol(Q)} = [${mS(-Q.b)} ± ${mS(sq,4)}] ÷ ${mS(2*Q.a)} → <b>x = ${mS(Q.r1,2)} and x = ${mS(Q.r2,2)}</b><br>
+      (iii) x = −b ÷ 2a = ${mS(-Q.b)} ÷ ${mS(2*Q.a)} = ${mS(Q.h)}; y = f(${mS(Q.h)}) = ${mS(Q.k,4)} → <b>(${mS(Q.h)}, ${mS(Q.k,4)})</b>, a ${Q.a<0?"maximum":"minimum"}`,
+    scheme:["(i) 2 marks: let x = 0","(ii) 4 marks: any method taught (roots formula, guide number…)","(iii) 2 marks: x = −b/2a then f(x)"],
+    parts:[mkM(aNums("(i) The y-intercept is (0, ?):",[mf("y",Q.c,{tol:0.001})]),2),
+      mkM(aNums("(ii) The roots (2 decimal places):",[mf("smaller root",Q.r1,{tol:0.006}),mf("larger root",Q.r2,{tol:0.006})]),4),
+      mkM(aNums("(iii) The turning point (2 decimal places):",[mf("x",Q.h,{tol:0.006}),mf("y",Q.k,{tol:0.006})]),2)]});});
+function quadFact(){ for(;;){ const p=pickOne([1,1,2,3,5]), r=pickOne([1,2,3]), q=pickOne(nz(-6,6)), s=pickOne(nz(-6,6)), sg=pickOne([1,-1]);
+  if(mgcd(p,q)>1||mgcd(r,s)>1) continue;
+  const a=sg*p*r, b=sg*(p*s+q*r), c=sg*q*s, x1=-q/p, x2=-s/r;
+  if(x1===x2||b===0||Math.abs(a)>6||Math.abs(b)>16||Math.abs(c)>24) continue;
+  const f=x=>a*x*x+b*x+c, h=-b/(2*a);
+  const fac=`${sg<0?"−":""}(${mPoly([[p,"x"],[q,""]])})(${mPoly([[r,"x"],[s,""]])})`;
+  return {a,b,c,f,h,k:f(h),r1:Math.min(x1,x2),r2:Math.max(x1,x2),fac,p,q,r,s,D:b*b-4*a*c}; } }
+MITEM("ma-quad-roots","m2",`${MSRC.N04} · Dec 2023 Q2(a) · Aug 2024 Q2(a)`,(ctx,marks=pickOne([14,13]))=>{ const Q=quadFact(), mx=Q.a<0?"maximum":"minimum", yi=marks>=14;
+  const lo=Math.floor(Math.min(Q.r1,Q.h)-1), hi=Math.ceil(Math.max(Q.r2,Q.h)+1);
+  const P=g=>{const v=mSamp(g,lo,hi).map(p=>p[1]), yr=mRange(v,0.08,true); return mPlot({x0:lo,x1:hi,y0:yr[0],y1:yr[1],series:[{pts:mSamp(g,lo,hi)}],xt:mTicks(lo,hi,5),yt:mTicks(yr[0],yr[1],4)});};
+  const good=P(Q.f), wr=[P(x=>-Q.f(x)),P(x=>Q.f(-x)),P(x=>Q.f(x-1.5))];
+  const L=yi?["i","ii","iii","iv"]:["","i","ii","iii"];
+  return mAuto({text:`Given the quadratic function:${mEq(`y = ${qPoly(Q.a,Q.b,Q.c)}`)}${yi?"(i) Find the point where the function intersects the vertical axis.<br>":""}(${L[1]}) Find the points where the function intersects the horizontal axis (the values of x for which y = 0).<br>(${L[2]}) Find the ${mx} point of the function.<br>(${L[3]}) Hence, using this information, sketch the graph of the function.`,marks,
+    sol:`${yi?`(i) Let x = 0 → y = ${mS(Q.c)}: <b>(0, ${mS(Q.c)})</b><br>`:""}(${L[1]}) Let y = 0. Factorise: ${Q.fac} = 0 (or use the roots formula: ${qRootsSol(Q)}) → <b>x = ${mFD(-Q.q,Q.p)}</b> and <b>x = ${mFD(-Q.s,Q.r)}</b><br>
+      (${L[2]}) x = −b ÷ 2a = ${mS(-Q.b)} ÷ ${mS(2*Q.a)} = ${mS(Q.h,4)}; y = ${mS(Q.k,4)} → <b>${mx} point (${mS(Q.h,4)}, ${mS(Q.k,4)})</b><br>(${L[3]}) ${Q.a<0?"∩":"∪"}-shaped curve through the roots${yi?" and the y-intercept":""} with its turning point at (${mS(Q.h,2)}, ${mS(Q.k,2)}).${good}`,
+    scheme:[...(yi?["(i) 1 mark: let x = 0"]:[]),"6 marks: let y = 0, factorise or use the formula, both roots","4 marks: x = −b/2a, then y","3 marks: sketch using the points found"],
+    parts:[yi?mkM(aNums("(i) The function crosses the vertical axis at (0, ?):",[mf("y",Q.c,{tol:0.001})]),1):null,
+      mkM(aNums(`(${L[1]}) The roots (smaller first; fractions like 4/5 are fine):`,[mf("smaller x",Q.r1,{tol:0.006}),mf("larger x",Q.r2,{tol:0.006})]),6),
+      mkM(aNums(`(${L[2]}) The ${mx} point (exact or 2 d.p.):`,[mf("x",Q.h,{tol:0.006}),mf("y",Q.k,{tol:Math.max(0.006,Math.abs(Q.k)*0.004)})]),4),
+      mkM(aNums(`(${L[3]}) Two more points for your sketch – y at each end:`,[mf(`y when x = ${mS(lo)}`,Q.f(lo),{tol:0.006}),mf(`y when x = ${mS(hi)}`,Q.f(hi),{tol:0.006})]),3)]});});
+const COST_CTX=[["A pharmaceutical company","products"],["A food-processing plant","batches"],["A biotech company","vials of reagent"],["A dairy co-operative","pallets of cheese"]];
+MITEM("ma-quad-cost","m2",`${MSRC.L21} · Dec 2023 Q2(b)`,(ctx,marks=11)=>{ const [who,unit]=pickOne(COST_CTX);
+  let h,k,d; do{h=pickOne([12,14,15,16,18,20,24]);k=pickOne([20,24,28,32,36,40,44,48,52]);d=pickOne([2,3,4,5,6]);}while(h-d<3);
+  const b=-2*h, c=h*h+k, T=k+d*d, x0=pickOne([40,50,60]), C=x=>x*x+b*x+c, C0=C(x0);
+  return mAuto({text:`${who} uses the following model to estimate its daily production costs:${mEq(`C = ${qPoly(1,b,c)}`)}where C is the daily cost (measured in €'00s, i.e. hundreds of euro) of producing x ${unit}. Determine, using the model:<br>(i) the daily cost of producing ${x0} ${unit};<br>(ii) the levels of production which will generate daily costs of €${mThou(T*100)};<br>(iii) the level of production which will minimise the daily costs, and find this minimum cost.`,marks,
+    sol:`(i) C = ${x0}<sup>2</sup> − ${-b}(${x0}) + ${c} = ${C0} → €${mThou(C0)} × 100 = <b>€${mThou(C0*100)}</b><br>
+      (ii) €${mThou(T*100)} = ${T} hundred: ${T} = ${qPoly(1,b,c)} → 0 = ${qPoly(1,b,c-T)}<br>x = [${-b} ± √(${b*b} − 4(${c-T}))] ÷ 2 = [${-b} ± ${2*d}] ÷ 2 → <b>x = ${h-d} or x = ${h+d}</b> ${unit}<br>
+      (iii) x = −b ÷ 2a = ${-b} ÷ 2 = <b>${h} ${unit}</b>; C = ${h}<sup>2</sup> − ${-b}(${h}) + ${c} = ${k} → <b>€${mThou(k*100)}</b>`,
+    scheme:["(i) 1 mark","(ii) 6 marks: set C equal to the cost in €'00s, rearrange to = 0, solve","(iii) 4 marks: x = −b/2a, then the cost"],
+    parts:[mkM(aNums(`(i) Daily cost of producing ${x0} ${unit}:`,[mf("Cost (€)",C0*100,{tol:1,unit:"€"})]),1),
+      mkM(aNums(`(ii) Production levels for a daily cost of €${mThou(T*100)}:`,[mf("smaller x",h-d,{tol:0.01}),mf("larger x",h+d,{tol:0.01})]),6),
+      mkM(aNums("(iii) Level that minimises the cost, and the minimum cost:",[mf("x",h,{tol:0.01}),mf("minimum cost (€)",k*100,{tol:1})]),4)]});});
+MITEM("ma-quad-ball","m2",`${MSRC.L21} · Aug 2024 Q2(b)`,(ctx,marks=12)=>{
+  let K,p,T; do{K=pickOne([2,4,5]);p=pickOne([1,2]);T=rint(4,8);}while(K*(p*T-1)>80);
+  const a=-K*p, b=K*(p*T-1), c=K*T, H=t=>a*t*t+b*t+c, tm=b/(2*K*p), Hm=H(tm), t1=rint(1,T-1), where=pickOne(["building","cliff","platform"]);
+  return mAuto({text:`A ball is thrown upwards from the top of a ${c} metre high ${where}. Its height H (in metres) above the ground after t seconds can be modelled by the equation${mEq(`H(t) = ${qPoly(a,b,c,"t")}`)}(i) Find the height of the ball above the ground at the ${t1===1?"1st":t1===2?"2nd":t1===3?"3rd":t1+"th"} second.<br>(ii) When does the ball hit the ground?<br>(iii) What is the maximum height of the ball?`,marks,
+    sol:`(i) H(${t1}) = ${mS(a)}(${t1})<sup>2</sup> + ${b}(${t1}) + ${c} = <b>${mS(H(t1))} m</b><br>
+      (ii) Hits the ground when H = 0: ${qPoly(a,b,c,"t")} = 0 → ${mS(-K)}(${mPoly([[p,"t"],[1,""]])})(t − ${T}) = 0 → t = ${mFrac(-1,p)} or t = ${T}. Time can't be negative, so <b>t = ${T} s</b>.<br>
+      (iii) t = −b ÷ 2a = ${b} ÷ ${2*K*p} = ${mS(tm)} s; H(${mS(tm)}) = <b>${mS(Hm,3)} m</b>`,
+    scheme:["(i) 2 marks: substitute","(ii) 6 marks: H = 0, solve, reject the negative time","(iii) 4 marks: t = −b/2a then H"],
+    parts:[mkM(aNums(`(i) Height after ${t1} s:`,[mf("H",H(t1),{tol:0.01,unit:"m"})]),2),
+      mkM(aNums("(ii) The ball hits the ground at:",[mf("t",T,{tol:0.01,unit:"s"})]),6),
+      mkM(aNums("(iii) Maximum height (and when it happens):",[mf("time t",tm,{tol:0.006,unit:"s"}),mf("height H",Hm,{tol:Math.max(0.02,Hm*0.005),unit:"m"})]),4)]});});
+MITEM("ma-quad-missile","m2",`${MSRC.L21} (Example 1) · Aug 2025 Q2(b)`,(ctx,marks=12)=>{ const n=rint(4,12), v=mR(9.8*n,1), what=pickOne(["missile","signal flare","model rocket"]);
+  const h=t=>-4.9*t*t+v*t, t1=rint(1,Math.min(n-1,8));
+  return mAuto({text:`A ${what} is fired straight up into the air. Its height h (in metres) after t seconds is given by${mEq(`h(t) = −4.9t<sup>2</sup> + ${mS(v)}t`)}(i) Find the height of the ${what} after ${t1} seconds.<br>(ii) After how many seconds is the ${what} at rest?<br>(iii) What is the maximum height of the ${what}?`,marks,
+    sol:`(i) h(${t1}) = −4.9(${t1})<sup>2</sup> + ${mS(v)}(${t1}) = <b>${mS(h(t1),2)} m</b><br>(ii) It is momentarily at rest at the top of its flight – the turning point: t = −b ÷ 2a = −${mS(v)} ÷ 2(−4.9) = ${mS(v)} ÷ 9.8 = <b>${n} s</b><br>(iii) h(${n}) = −4.9(${n})<sup>2</sup> + ${mS(v)}(${n}) = <b>${mS(h(n),2)} m</b>`,
+    scheme:["(i) 2 marks","(ii) 6 marks: at rest = turning point, t = −b/2a","(iii) 4 marks: substitute that t"],
+    parts:[mkM(aNums(`(i) Height after ${t1} s:`,[mf("h",h(t1),{tol:Math.max(0.02,h(t1)*0.004),unit:"m"})]),2),
+      mkM(aNums("(ii) Time when it is at rest:",[mf("t",n,{tol:0.01,unit:"s"})]),6),
+      mkM(aNums("(iii) Maximum height:",[mf("h",h(n),{tol:Math.max(0.05,h(n)*0.005),unit:"m"})]),4)]});});
+MITEM("ma-quad-times","m2",`${MSRC.L21} (Examples 2–3) · Dec 2025 Q2(d)`,(ctx,marks=4)=>{
+  if(Math.random()<0.5){ const u=pickOne([20,24,25,28,30,32,35]), smax=u*u/(2*9.81), s=Math.round(smax*pickOne([0.3,0.4,0.5,0.6,0.7])), A=4.905;
+    const D=u*u-4*A*s, t1=(u-Math.sqrt(D))/(2*A), t2=(u+Math.sqrt(D))/(2*A);
+    return mAuto({text:`The height s (metres) of a mass projected vertically upwards at time t (seconds) is given by${mEq(`s = ut − ${FR(1,2)}gt<sup>2</sup>`)}Determine how long the mass will take after being projected to reach a height of ${s} metres (i) on the ascent; and (ii) on the descent, when u = ${u} m s<sup>−1</sup> and g = 9.81 m s<sup>−2</sup>. State answers correct to two decimal places.`,marks,
+      sol:`${s} = ${u}t − ½(9.81)t<sup>2</sup> → <b>4.905t<sup>2</sup> − ${u}t + ${s} = 0</b><br>t = [${u} ± √(${u}<sup>2</sup> − 4(4.905)(${s}))] ÷ 2(4.905) = [${u} ± √${mS(D,2)}] ÷ 9.81<br>t = <b>${mS(t1,2)} s</b> (ascent) and t = <b>${mS(t2,2)} s</b> (descent) – the mass passes ${s} m twice.`,
+      scheme:["2 marks each time (substitute, standard form, roots formula)"],
+      parts:[mkM(aNums("Rearrange into at<sup>2</sup> + bt + c = 0 (with a positive):",[mf("a",4.905,{tol:0.006}),mf("b",-u,{tol:0}),mf("c",s,{tol:0})]),1),
+        mkM(aNums("Times (2 decimal places):",[mf("(i) ascent",t1,{tol:0.006,unit:"s"}),mf("(ii) descent",t2,{tol:0.006,unit:"s"})]),3)]}); }
+  const a=pickOne([4,5]), b=pickOne([18,20,22,24,25,26,28,30]), H=Math.round(b*b/(4*a)*pickOne([0.3,0.4,0.5,0.6])), D=b*b-4*a*H, t1=(b-Math.sqrt(D))/(2*a), t2=(b+Math.sqrt(D))/(2*a);
+  return mAuto({text:`When a ball is thrown vertically upwards into the air its height h (in metres) varies with time t (in seconds) according to the equation${mEq(`h = ${b}t − ${a}t<sup>2</sup>`)}Determine the times, correct to 3 significant figures, when the height of the ball is ${H} metres.`,marks,
+    sol:`${H} = ${b}t − ${a}t<sup>2</sup> → <b>${a}t<sup>2</sup> − ${b}t + ${H} = 0</b><br>t = [${b} ± √(${b*b} − 4(${a})(${H}))] ÷ ${2*a} = [${b} ± √${D}] ÷ ${2*a}<br>t = <b>${sf(t1,3)} s</b> (going up) and t = <b>${sf(t2,3)} s</b> (coming down)`,
+    scheme:["2 marks each time"],
+    parts:[mkM(aNums("Rearrange into at<sup>2</sup> + bt + c = 0 (with a positive):",[mf("a",a,{tol:0}),mf("b",-b,{tol:0}),mf("c",H,{tol:0})]),1),
+      mkM(aNums("Times (3 significant figures):",[mf("going up",t1,{tolRel:0.006,unit:"s"}),mf("coming down",t2,{tolRel:0.006,unit:"s"})]),3)]});});
+
+/* ===================== m3 INDICES, LOGS & EXPONENTIAL MODELS (Q3) ===================== */
+const LAW_POW="(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>", LAW_MUL="a<sup>m</sup> × a<sup>n</sup> = a<sup>m+n</sup>", LAW_DIV="a<sup>m</sup> ÷ a<sup>n</sup> = a<sup>m−n</sup>",
+  LAW_NEG="a<sup>−n</sup> = 1 ÷ a<sup>n</sup>", LAW_ROOT=`<sup>n</sup>√(a<sup>m</sup>) = a<sup>m/n</sup>`, LAW_0="a<sup>0</sup> = 1";
+const eX=p=>`e<sup>${p===1?"":p===-1?"−":mS(p)}x</sup>`;
+MITEM("ma-indices","m3",`${MSRC.L22} · past papers Q3(a)(i)`,(ctx,marks=pickOne([3,3,2]))=>{
+  if(marks>=3&&Math.random()<0.65){ let k,n,p,c,q; do{k=pickOne([2,3,4,5]);n=pickOne([2,3]);p=pickOne(nz(-6,6));c=pickOne([-7,-5,-3,-2,2,3,5,7]);q=pickOne(nz(-6,6));}while(Math.pow(k,n)>64||n*p-q===0||Math.pow(k,n)%c===0);
+    const A=Math.pow(k,n)/c, P=n*p-q;
+    return mAuto({text:`Using the laws of indices <b>clearly</b>, simplify this expression as fully as possible. State the answer as a fraction.${mEq(FR(`(${k}${eX(p)})<sup>${n}</sup>`,`${mS(c)}${eX(q)}`))}`,marks,
+      sol:`${FR(`${k}<sup>${n}</sup>e<sup>${mS(n*p)}x</sup>`,`${mS(c)}${eX(q)}`)} = ${mFrac(Math.pow(k,n),c)} e<sup>${mS(n*p)}x − (${mS(q)}x)</sup> = <b>${mFrac(Math.pow(k,n),c)} ${eX(P)}</b><br>Laws: ${LAW_POW} on the top, then ${LAW_DIV}.`,
+      scheme:["1 mark: (a^m)^n on the numerator (both the number and the e term)","1 mark: subtract the powers","1 mark: final answer as a fraction"],
+      parts:[mkM(aNums(`First the top line: (${k}${eX(p)})<sup>${n}</sup> = ? e<sup>?x</sup>`,[mf("number",Math.pow(k,n),{tol:0}),mf("power of e (×x)",n*p,{tol:0})]),1),
+        mkM(aNums("Answer in the form A e<sup>kx</sup> (A as a fraction, e.g. −27/7):",[mf("A",A,{tol:0.006}),mf("k",P,{tol:0.001})]),2)]}); }
+  if(marks>=3){ const p=rint(2,5),q=rint(2,5),r=rint(2,5),N=p+q+r;
+    return mAuto({text:`State and use the correct laws of indices to write this expression as a single positive index:${mEq(`[${FR(`a<sup>${p}</sup> · a<sup>${q}</sup>`,`a<sup>−${r}</sup>`)}]<sup>−1</sup>`)}`,marks,
+      sol:`a<sup>${p}</sup>a<sup>${q}</sup> = a<sup>${p+q}</sup> (${LAW_MUL}); ÷ a<sup>−${r}</sup> → a<sup>${p+q} − (−${r})</sup> = a<sup>${N}</sup>; then [a<sup>${N}</sup>]<sup>−1</sup> = a<sup>−${N}</sup> = <b>${FR(1,`a<sup>${N}</sup>`)}</b>`,
+      scheme:["1 mark per law used correctly"],
+      parts:[mkM(aNums("Inside the bracket as a single power: a<sup>?</sup>",[mf("power",N,{tol:0})]),1),mkM(aNums("Written as 1 ÷ a<sup>N</sup>, N =",[mf("N",N,{tol:0})]),2)]}); }
+  if(Math.random()<0.5){ let p,n,c,q; do{p=rint(2,6);n=pickOne([2,3]);c=pickOne([2,3,4,5,7]);q=rint(1,6);}while(n*p-q===0);
+    return mAuto({text:`Simplify using the laws of indices:${mEq(FR(`(${eX(p)})<sup>${n}</sup>`,`${c}${eX(q)}`))}`,marks,
+      sol:`${FR(`e<sup>${n*p}x</sup>`,`${c}${eX(q)}`)} = ${FR(`e<sup>${n*p-q}x</sup>`,c)} = <b>${FR(1,c)}${eX(n*p-q)}</b>`,scheme:["1 mark: (e^m)^n","1 mark: subtract the powers"],
+      parts:[mkM(aNums("Answer in the form A e<sup>kx</sup>:",[mf("A",1/c,{tol:0.003}),mf("k",n*p-q,{tol:0.001})]),2)]}); }
+  let n,m; do{n=pickOne([2,3,4,5]);m=pickOne([3,5,7,9]);}while(mgcd(n,m)>1);
+  return mAuto({text:`State and use the correct law of indices to write this expression as a single positive index:${mEq(`<sup>${n}</sup>√(x<sup>${m}</sup>)`)}`,marks,
+    sol:`<sup>${n}</sup>√(x<sup>${m}</sup>) = (x<sup>${m}</sup>)<sup>1/${n}</sup> = <b>x<sup>${m}/${n}</sup></b> &nbsp;(${LAW_ROOT})`,scheme:["1 mark: the law","1 mark: the index"],
+    parts:[mkM(aNums("x to the power of… (a fraction like 7/4 is fine):",[mf("index",m/n,{tol:0.006})]),2)]});});
+MITEM("ma-logeq","m3",`${MSRC.L22} · past papers Q3(a)(ii)`,(ctx,marks=pickOne([5,4,3]))=>{
+  if(marks>=5){ let b,p,q,N; do{b=pickOne([2,3,5,6,7,12,16]);p=pickOne([2,3,4,5]);q=pickOne(nz(-4,4));N=rint(20,99);}while(Math.abs(Math.log(N)/Math.log(b)-Math.round(Math.log(N)/Math.log(b)))<0.01);
+    const y=Math.log10(N)/Math.log10(b), x=(y-q)/p, lhs=mPoly([[p,"x"],[q,""]]);
+    return mAuto({text:`Evaluate x in the following indicial equation by demonstrating the laws of logarithms <b>clearly</b>. State the answer to 4 significant figures.${mEq(`${b}<sup>${lhs}</sup> = ${N}`)}`,marks,
+      sol:`log(${b}<sup>${lhs}</sup>) = log ${N}<br>(${lhs}) log ${b} = log ${N} &nbsp;(log A<sup>n</sup> = n log A)<br>${lhs} = ${FR(`log ${N}`,`log ${b}`)} = ${mS(y,4)}<br>${mX(p)} = ${mS(y-q,4)} → x = <b>${sf(x,4)}</b> (4 s.f.)`,
+      scheme:["1 mark: take logs of both sides","1 mark: bring the power down","1 mark: isolate the bracket","2 marks: x to 4 s.f."],
+      parts:[mkM(aNums(`Take logs of both sides: (${lhs}) log ${b} = log ${N}. Work out (4 decimal places):`,[mf(`log ${b}`,Math.log10(b),{tol:0.0006}),mf(`log ${N}`,Math.log10(N),{tol:0.0006})]),1),
+        mkM(aNums(`${lhs} = (4 decimal places)`,[mf("value",y,{tol:0.0012})]),2),mkM(aNums("x (4 significant figures):",[mf("x",x,{tolRel:0.002})]),2)]}); }
+  if(marks>=4){ let p,q,N; do{p=pickOne([2,-2,3,4]);q=pickOne(nz(-5,5));N=rint(11,99);}while(N%10===0);
+    const lhs=p<0?`${q} − ${-p}x`:mPoly([[p,"x"],[q,""]]), x=(Math.log10(N)-q)/p;
+    return mAuto({text:`Convert the following equation to its equivalent log form and find x. Round your answer to 4 decimal places.${mEq(`10<sup>${lhs}</sup> = ${N}`)}`,marks,
+      sol:`log(10<sup>${lhs}</sup>) = log ${N} → <b>${lhs} = log ${N}</b> = ${mS(Math.log10(N),4)}<br>${mX(p)} = ${mS(Math.log10(N)-q,4)} → x = <b>${mS(x,4)}</b>`,
+      scheme:["1 mark: log form","1 mark: log value","2 marks: x to 4 d.p."],
+      parts:[mkM(aNums(`In log form ${lhs} = log ${N}. Work out log ${N} (4 decimal places):`,[mf(`log ${N}`,Math.log10(N),{tol:0.0006})]),1),mkM(aNums("x (4 decimal places):",[mf("x",x,{tol:0.0006})]),3)]}); }
+  const base=pickOne([10,10,2,3,5]), n=base===10?rint(1,3):rint(2,4), a=rint(1,9), sgn=pickOne([1,-1]);
+  const x=Math.pow(base,n)-sgn*a, lg=base===10?"log":`log<sub>${base}</sub>`;
+  return mAuto({text:`Convert the following equation to its equivalent index form and find x.${mEq(`${lg}(x ${sgn>0?"+":"−"} ${a}) = ${n}`)}`,marks,
+    sol:`If ${lg} A = n then A = ${base}<sup>n</sup>: x ${sgn>0?"+":"−"} ${a} = ${base}<sup>${n}</sup> = ${Math.pow(base,n)} → <b>x = ${x}</b>`,scheme:["1 mark: index form","2 marks: x"],
+    parts:[mkM(aNums(`In index form x ${sgn>0?"+":"−"} ${a} = ${base}<sup>?</sup>. Then x ${sgn>0?"+":"−"} ${a} =`,[mf("value",Math.pow(base,n),{tol:0})]),1),mkM(aNums("x =",[mf("x",x,{tol:0.001})]),2)]});});
+
+/* exponential models: table → graph → solve */
+const EXP_CTX=[
+  ()=>{const M0=pickOne([60,80,90,100,120]),k=pickOne([0.08,0.09,0.1,0.11,0.12]),f=t=>M0*Math.exp(-k*t), T=Math.round(f(rnd(7,24))/5)*5||10;
+    return {intro:"During a chemical reaction, the volume of material (M) in m<sup>3</sup> remaining after t minutes is given by the following mathematical model:",eq:`M = ${M0}e<sup>−${k}t</sup>`,
+      f,ts:[0,5,10,15,20,25,30],yv:"M",yu:"m³",tu:"minutes",dp:0,T,ask:`the time taken for the volume to reach ${T} m<sup>3</sup>. State the answer as an integer value`,
+      iso:T/M0,isoTxt:`e<sup>−${k}t</sup> = ${FR(T,M0)}`,tx:Math.log(T/M0)/-k,solve:`−${k}t = ln(${mFrac(T,M0)}) → t = ln(${mFrac(T,M0)}) ÷ (−${k})`,kind:"int"};},
+  ()=>{const C0=pickOne([50,60,75,80]),k=pickOne([0.004,0.005,0.006,0.008]),f=t=>C0*Math.exp(-k*t), T=Math.round(f(rnd(45,135)));
+    return {intro:"In a chemical reaction the concentration of starting material (C) in cm<sup>3</sup> left after t minutes is given by the following model:",eq:`C = ${C0}e<sup>−${k}t</sup>`,
+      f,ts:[0,30,60,90,120,150],yv:"C",yu:"cm³",tu:"minutes",dp:0,T,ask:`the time (in hours and minutes) taken for the concentration to reach ${T} cm<sup>3</sup>`,
+      iso:T/C0,isoTxt:`e<sup>−${k}t</sup> = ${FR(T,C0)}`,tx:Math.log(T/C0)/-k,solve:`−${k}t = ln(${mFrac(T,C0)}) → t = ln(${mFrac(T,C0)}) ÷ (−${k})`,kind:"hm"};},
+  ()=>{const H=pickOne([1000,800,500]),f0=pickOne([0.3,0.41,0.5]),A=Math.round(H*(1-f0)),k=pickOne([0.05,0.06,0.08]),pc=pickOne([75,80,90]),f=t=>H-A*Math.exp(-k*t),T=H*pc/100;
+    return {intro:`A virus is spreading through a pig farm with a herd of ${H} pigs. The number of infected pigs (N) t days after the outbreak is modelled by:`,eq:`N = ${H} − ${A}e<sup>−${k}t</sup>`,
+      f,ts:[0,10,20,30,40,50],yv:"N",yu:"pigs",tu:"days",dp:0,T,ask:`how many days it will take for ${pc}% of the herd to become infected (to the nearest day)`,
+      iso:(H-T)/A,isoTxt:`e<sup>−${k}t</sup> = ${FR(H-T,A)}`,tx:Math.log((H-T)/A)/-k,solve:`${pc}% of ${H} = ${T}: ${T} = ${H} − ${A}e<sup>−${k}t</sup> → −${k}t = ln(${mFrac(H-T,A)}) → t = ln(${mFrac(H-T,A)}) ÷ (−${k})`,kind:"int"};},
+  ()=>{const a=pickOne([2.4,2.6,3]),b=mR(a/10,3),f=t=>100*(1-Math.exp(-a+b*t)),T=pickOne([30,40,50,60]);
+    return {intro:"A drug is injected into the bloodstream. The percentage P of the maximum dosage present in the blood t hours later is given by:",eq:`P = 100(1 − e<sup>−${a} + ${b}t</sup>)`,
+      f,ts:[0,2,4,6,8,10],yv:"P",yu:"%",tu:"hours",dp:1,T,ask:`the time taken for the percentage of the drug in the bloodstream to fall to ${T}% (2 decimal places)`,
+      iso:1-T/100,isoTxt:`e<sup>−${a} + ${b}t</sup> = ${mS(1-T/100,2)}`,tx:(a+Math.log(1-T/100))/b,solve:`−${a} + ${b}t = ln ${mS(1-T/100,2)} → t = (${a} + ln ${mS(1-T/100,2)}) ÷ ${b}`,kind:"dp2"};},
+  ()=>{const D=pickOne([60,65,70,75]),k=pickOne([0.04,0.05,0.06]),f=t=>20+D*Math.exp(-k*t),T=Math.round(f(rnd(10,40))/5)*5;
+    return {intro:"A cup of tea cools in a room. Its temperature (θ, in °C) t minutes after it is made is modelled by:",eq:`θ = 20 + ${D}e<sup>−${k}t</sup>`,
+      f,ts:[0,10,20,30,40,50],yv:"θ",yu:"°C",tu:"minutes",dp:0,T,ask:`the time taken for the tea to cool to ${T} °C. State the answer as an integer value`,
+      iso:(T-20)/D,isoTxt:`e<sup>−${k}t</sup> = ${FR(T-20,D)}`,tx:Math.log((T-20)/D)/-k,solve:`${T} − 20 = ${D}e<sup>−${k}t</sup> → −${k}t = ln(${mFrac(T-20,D)}) → t = ln(${mFrac(T-20,D)}) ÷ (−${k})`,kind:"int"};},
+  ()=>{const N0=pickOne([200,500,800]),k=pickOne([0.15,0.2,0.25]),f=t=>N0*Math.exp(k*t),T=Math.round(f(rnd(3,11))/100)*100;
+    return {intro:"The number of bacteria (N) in a culture t hours after it is started is modelled by:",eq:`N = ${N0}e<sup>${k}t</sup>`,
+      f,ts:[0,2,4,6,8,10,12],yv:"N",yu:"bacteria",tu:"hours",dp:0,T,ask:`the time taken for the culture to reach ${mThou(T)} bacteria (2 decimal places)`,
+      iso:T/N0,isoTxt:`e<sup>${k}t</sup> = ${FR(T,N0)}`,tx:Math.log(T/N0)/k,solve:`${k}t = ln(${mFrac(T,N0)}) → t = ln(${mFrac(T,N0)}) ÷ ${k}`,kind:"dp2"};}];
+MITEM("ma-exp-model","m3",`${MSRC.L22} · past papers Q3(b)`,(ctx,marks=pickOne([17,19]))=>{ let E; do{E=pickOne(EXP_CTX)();}while(!(E.tx>E.ts[1]*0.6&&E.tx<E.ts[E.ts.length-1]));
+  const vals=E.ts.map(t=>mR(E.f(t),E.dp)), tN=E.ts[E.ts.length-1], tm=(E.ts[2]+E.ts[3])/2, ym=E.f(tm), yr=mRange([0,...vals],0.08), span=Math.max(...vals)-Math.min(...vals);
+  const P=g=>mPlot({x0:0,x1:tN,y0:Math.min(0,yr[0]),y1:yr[1],series:[{pts:mSamp(g,0,tN)},{pts:E.ts.map(t=>[t,g(t)]),dots:1}],xt:E.ts,yt:mTicks(Math.min(0,yr[0]),yr[1],4),xlab:"t",ylab:E.yv});
+  const tq2=(E.ts[3]+E.ts[4])/2, yq2=mR(E.f(tq2),E.dp);
+  const lin=t=>vals[0]+(vals[vals.length-1]-vals[0])*t/tN;
+  const good=P(E.f), wr=[P(lin),P(t=>E.f(tN-t)),P(t=>E.f(t)*0.6+vals[vals.length-1]*0.4)];
+  const tab=marks>=19?6:4, fin=E.kind==="int"?Math.round(E.tx):E.kind==="hm"?Math.round(E.tx):mR(E.tx,2);
+  const finPart=E.kind==="hm"?aNums("Answer in hours and minutes (nearest minute):",[mf("hours",Math.floor(fin/60),{tol:0}),mf("minutes",fin%60,{tol:0.6})])
+    :E.kind==="int"?aNums(`Answer (nearest whole ${E.tu.replace(/s$/,"")}):`,[mf("t",fin,{tol:0,unit:E.tu})]):aNums("Answer (2 decimal places):",[mf("t",E.tx,{tol:0.011,unit:E.tu})]);
+  return mAuto({text:`${E.intro}${mEq(E.eq)}(i) Find the value of ${E.yv} after ${E.ts.join(", ").replace(/, (\d+)$/," and $1")} ${E.tu}. Neatly construct a table of values. ${E.dp?"Round to 1 decimal place.":"<b>Round all values to whole numbers.</b>"}<br>(ii) Draw a graph of ${E.yv} against t using the results from (i).<br>(iii) Using the mathematical model, determine ${E.ask}. Verify this value algebraically and indicate it on your graph.`,marks,
+    sol:`(i)${mTable([["t ("+E.tu+")",...E.ts],[E.yv+" ("+E.yu+")",...vals.map(v=>mS(v,E.dp))]])}(ii) A smooth curve through the points (pencil, labelled axes with units):${good}
+      (iii) Let ${E.yv} = ${mS(E.T)}: ${E.isoTxt} = ${mS(E.iso,4)}<br>${E.solve} = <b>${mS(E.tx,2)} ${E.tu}</b>${E.kind==="int"?` → <b>${fin} ${E.tu}</b>`:E.kind==="hm"?` → ${fin} min = <b>${Math.floor(fin/60)} h ${fin%60} min</b>`:""}. Draw lines across from ${E.yv} = ${mS(E.T)} to the curve and down to the t-axis to show it on the graph.`,
+    scheme:[`(i) ${tab} marks: a value for each time, correctly rounded (lose ½ per wrong value)`,"(ii) 6 marks: axes labelled with units, points plotted, smooth curve, pencil","(iii) 7 marks: substitute, isolate the e term, take ln, solve; show it on the graph"],
+    parts:[mkM(aNums(`(i) Table of values (${E.dp?"1 decimal place":"whole numbers"}):`,E.ts.map((t,i)=>mf(`t = ${t}`,E.f(t),{tol:E.dp?0.051:0.5})),{grid:{rows:[E.yv],cols:E.ts.map(String)}}),tab),
+      mkM(aNums(`(ii) Draw the graph on paper. Read from your graph: estimate t when ${E.yv} = ${mS(yq2,E.dp)}.`,[mf("t",tq2,{tol:Math.max(tN*0.04,0.1),unit:E.tu})]),4),
+      mkM(aNums(`(ii) Read from your graph: estimate ${E.yv} when t = ${tm}.`,[mf(E.yv,ym,{tol:Math.max(span*0.06,0.5)})]),2),
+      mkM(aNums(`(iii) First isolate the e term: ${E.isoTxt.split(" = ")[0]} = (4 decimal places)`,[mf("value",E.iso,{tol:0.0006})]),2),
+      mkM(aNums("(iii) Solve for t exactly (2 decimal places):",[mf("t",E.tx,{tol:0.011,unit:E.tu})]),3),
+      mkM(finPart,2)]});});
+
+/* ===================== m4 TRIGONOMETRY (Q4) ===================== */
+const D2R=Math.PI/180, R2D=180/Math.PI;
+function mTri(nm,lab,angAt,angTxt){ /* nm: [top, bottom-left, bottom-right]; lab: side texts {"01","12","02"} */
+  const P=[[100,24],[24,100],[176,100]];
+  const AP=[[100,44],[46,95],[150,95]];
+  return `<svg class="mfig" width="200" height="124" viewBox="0 0 200 124" role="img" aria-label="triangle sketch"><polygon points="${P.map(p=>p.join(",")).join(" ")}" fill="#EEF1F4" stroke="#0D3F86" stroke-width="2"/>
+    <g font-family="Verdana,sans-serif" font-size="11" fill="#222"><text x="100" y="17" text-anchor="middle" font-weight="bold">${nm[0]}</text><text x="12" y="108" font-weight="bold">${nm[1]}</text><text x="182" y="108" font-weight="bold">${nm[2]}</text>
+    <text x="55" y="58" text-anchor="end">${lab["01"]||""}</text><text x="100" y="118" text-anchor="middle">${lab["12"]||""}</text><text x="145" y="58">${lab["02"]||""}</text>
+    ${angTxt?`<text x="${AP[angAt][0]}" y="${AP[angAt][1]}" text-anchor="middle" fill="#B71C1C">${angTxt}</text>`:""}</g></svg>`;
+}
+const TRI_NAMES=[["D","E","F"],["P","Q","R"],["A","B","C"],["X","Y","Z"],["L","M","N"]];
+MITEM("ma-triangle","m4","Sine & cosine rules · past papers Q4(a)",(ctx,marks=9)=>{ const v=rint(1,3);
+  if(v===1){ const [A,B,C]=pickOne(TRI_NAMES); let s1,s3,th,s2,big,small; /* angle at B; s1 = BC (opp A), s3 = AB (opp C) */
+    do{th=rint(35,120);s1=mR(rnd(18,60),1);s3=mR(rnd(15,55),1);s2=Math.sqrt(s1*s1+s3*s3-2*s1*s3*Math.cos(th*D2R));}while(Math.abs(s1-s3)<3);
+    const sOpp=s1<s3?A:C, sLen=Math.min(s1,s3), angS=Math.asin(sLen*Math.sin(th*D2R)/s2)*R2D, other=s1<s3?C:A, angO=180-th-angS;
+    const u=pickOne(["mm","cm","m"]);
+    return mAuto({text:`Solve the triangle ${A}${B}${C} (i.e. find all unknown angles and the unknown side length, correct to 2 decimal places) given that ${B}${C} = ${s1.toFixed(1)} ${u}, ${A}${B} = ${s3.toFixed(1)} ${u} and ${B} = ${th}°.`,marks,
+      sol:`${mTri([A,B,C],{"01":`${s3.toFixed(1)} ${u}`,"12":`${s1.toFixed(1)} ${u}`,"02":"?"},1,th+"°")}Side ${A}${C} (= ${B.toLowerCase()}) by the <b>cosine rule</b>: ${B.toLowerCase()}<sup>2</sup> = ${s1.toFixed(1)}<sup>2</sup> + ${s3.toFixed(1)}<sup>2</sup> − 2(${s1.toFixed(1)})(${s3.toFixed(1)}) cos ${th}° → <b>${A}${C} = ${mS(s2,2)} ${u}</b><br>
+        Angle ${sOpp} by the <b>sine rule</b> (it faces the shorter given side, so it is acute): ${FR(`${sLen.toFixed(1)}`,`sin ${sOpp}`)} = ${FR(mS(s2,2),`sin ${th}°`)} → ${sOpp} = sin<sup>−1</sup>[${sLen.toFixed(1)} sin ${th}° ÷ ${mS(s2,2)}] = <b>${mS(angS,2)}°</b><br>
+        Angle ${other} = 180° − ${th}° − ${mS(angS,2)}° = <b>${mS(angO,2)}°</b>`,
+      scheme:["4 marks: unknown side by the cosine rule","4 marks: one angle by the sine rule","1 mark: last angle from 180°"],
+      parts:[mkM(aNums(`Side ${A}${C} (cosine rule, 2 d.p.):`,[mf(`${A}${C}`,s2,{tolRel:0.0015,unit:u})]),4),mkM(aNums(`Angle ${sOpp} (sine rule, 2 d.p.):`,[mf(sOpp,angS,{tol:0.06,unit:"°"})]),4),mkM(aNums(`Angle ${other} (2 d.p.):`,[mf(other,angO,{tol:0.08,unit:"°"})]),1)]}); }
+  const nm=pickOne([["a","b","c"],["p","q","r"],["x","y","z"],["k","l","m"]]), [a,b,c]=nm;
+  if(v===2){ let th,ab,bc,ac,C; do{th=pickOne([40,45,50,55,60,65,70,75,80,100,110]);ab=rint(10,30);bc=rint(10,30);ac=Math.sqrt(ab*ab+bc*bc-2*ab*bc*Math.cos(th*D2R));C=Math.asin(ab*Math.sin(th*D2R)/ac)*R2D;}while(ab===bc||ab*ab>=bc*bc+ac*ac);
+    const good=mTri(nm,{"01":`${ab} m`,"12":`${bc} m`},1,th+"°"), wr=[mTri(nm,{"01":`${bc} m`,"12":`${ab} m`},1,th+"°"),mTri(nm,{"01":`${ab} m`,"12":`${bc} m`},0,th+"°"),mTri(nm,{"02":`${ab} m`,"12":`${bc} m`},2,th+"°")];
+    return mAuto({text:`In triangle ∆${a}${b}${c}, ∠${a}${b}${c} = ${th}°, |${a}${b}| = ${ab} m and |${b}${c}| = ${bc} m.<br>(i) Sketch the triangle and label the sides and angle appropriately.<br>(ii) Find |${a}${c}| using the cosine rule.<br>(iii) Find ∠${a}${c}${b} using the sine rule (Note: ∠${a}${c}${b} is an acute angle).`,marks,
+      sol:`(i)${good}(ii) |${a}${c}|<sup>2</sup> = ${ab}<sup>2</sup> + ${bc}<sup>2</sup> − 2(${ab})(${bc}) cos ${th}° = ${mS(ac*ac,2)} → <b>|${a}${c}| = ${mS(ac,2)} m</b><br>(iii) ${FR(ab,`sin ∠${a}${c}${b}`)} = ${FR(mS(ac,2),`sin ${th}°`)} → sin ∠${a}${c}${b} = ${ab} sin ${th}° ÷ ${mS(ac,2)} = ${mS(Math.sin(C*D2R),4)} → <b>∠${a}${c}${b} = ${mS(C,2)}°</b>`,
+      scheme:["(i) 1 mark: sketch","(ii) 4 marks: cosine rule","(iii) 4 marks: sine rule"],
+      parts:[mkM(aNums(`(i) Sketch it on paper first. (ii) |${a}${c}| (2 d.p.):`,[mf(`|${a}${c}|`,ac,{tolRel:0.0015,unit:"m"})]),5),mkM(aNums(`(iii) ∠${a}${c}${b} (degrees, 2 d.p.):`,[mf("angle",C,{tol:0.08,unit:"°"})]),4)]}); }
+  /* three sides: the angle facing the longest side by the cosine rule, then an acute angle by the sine rule */
+  let s01,s02,s12; do{s01=rint(30,70);s02=rint(30,70);s12=rint(30,70);}while(!(s01>s02&&s02>s12&&s12+s02>s01+5));
+  const Ang2=Math.acos((s02*s02+s12*s12-s01*s01)/(2*s02*s12))*R2D; /* at bottom-right vertex c, facing side ab (01) */
+  const Ang1=Math.asin(s02*Math.sin(Ang2*D2R)/s01)*R2D; /* at bottom-left vertex b, facing side ac (02) */
+  const good=mTri(nm,{"01":`${s01} m`,"02":`${s02} m`,"12":`${s12} m`}), wr=[mTri(nm,{"01":`${s02} m`,"02":`${s01} m`,"12":`${s12} m`}),mTri(nm,{"01":`${s12} m`,"02":`${s02} m`,"12":`${s01} m`}),mTri(nm,{"01":`${s01} m`,"02":`${s12} m`,"12":`${s02} m`})];
+  return mAuto({text:`In a triangle ∆${a}${b}${c}, |${a}${b}| = ${s01} m, |${a}${c}| = ${s02} m and |${b}${c}| = ${s12} m.<br>(i) Sketch the triangle and label the sides appropriately.<br>(ii) Find ∠${a}${c}${b} using the cosine rule.<br>(iii) Find ∠${a}${b}${c} using the sine rule (Note: ∠${a}${b}${c} is an acute angle).`,marks,
+    sol:`(i)${good}(ii) ${s01}<sup>2</sup> = ${s02}<sup>2</sup> + ${s12}<sup>2</sup> − 2(${s02})(${s12}) cos ∠${a}${c}${b} → cos ∠${a}${c}${b} = ${mS((s02*s02+s12*s12-s01*s01)/(2*s02*s12),4)} → <b>∠${a}${c}${b} = ${mS(Ang2,2)}°</b><br>
+      (iii) ${FR(`sin ∠${a}${b}${c}`,s02)} = ${FR(`sin ${mS(Ang2,2)}°`,s01)} → sin ∠${a}${b}${c} = ${mS(Math.sin(Ang1*D2R),4)} → <b>∠${a}${b}${c} = ${mS(Ang1,2)}°</b>`,
+    scheme:["(i) 1 mark: sketch","(ii) 4 marks: cosine rule for an angle","(iii) 4 marks: sine rule"],
+    parts:[mkM(aNums(`(i) Sketch it on paper first. (ii) ∠${a}${c}${b} (degrees, 2 d.p.):`,[mf("angle",Ang2,{tol:0.08,unit:"°"})]),5),mkM(aNums(`(iii) ∠${a}${b}${c} (degrees, 2 d.p.):`,[mf("angle",Ang1,{tol:0.08,unit:"°"})]),4)]});});
+function waveSvg(g,x1,A,o={}){ const yr=[-A*1.2,A*1.2];
+  return mPlot({w:o.w||230,h:o.h||150,x0:0,x1:x1*1.04,y0:yr[0],y1:yr[1],series:[{pts:mSamp(g,0,x1,80)}],xt:o.xt||[],xf:o.xf,yt:[-A,-A/2,0,A/2,A],labels:o.labels,xlab:o.xlab||"t",ylab:o.ylab||"v"}); }
+MITEM("ma-wave","m4","Trigonometric (periodic) functions · past papers Q4(b)",(ctx,marks=16)=>{ const v=rint(1,3);
+  if(v<3){ const A=pickOne([50,100,120,150,200,240,325]), w=pickOne([20,25,40,50,100]), T=2/w, f=t=>A*Math.sin(w*Math.PI*t), ts=[0,T/4,T/2,3*T/4,T];
+    let V1; do{V1=Math.round(A*rnd(0.2,0.9)/5)*5;}while(V1<=0||V1>=A||V1===A/2);
+    const t1=Math.asin(V1/A)/(w*Math.PI), eq=`v = ${A} sin(${w}πt)`;
+    if(v===1){ const LB="ABCDE", n=pickOne([3,4,5,6,10]), te=pickOne([T/8,3*T/8,T/12]), ve=f(te);
+      const fig=waveSvg(f,T,A,{xt:ts,xf:t=>mS(t,4),labels:ts.map((t,i)=>[t,f(t),LB[i]])});
+      return mAuto({text:`The instantaneous value of voltage (in volts) in an alternating circuit at any time t seconds is given by the periodic function${mEq(eq)}The graph shows this function over the domain 0 ≤ t ≤ ${mS(T)}.${fig}(i) Using the graph and the five points A to E, fill in a table of t and v.<br>(ii) What are the period and range of this function?<br>(iii) Find the value of t when the sine wave has completed ${n} full cycles.<br>(iv) Using the graph, estimate v to the nearest whole number when t = ${mS(te,5)} s.<br>(v) Using the model, solve for the first value of t when v = ${V1} V.`,marks,
+        sol:`(i)${mTable([["Point",...LB.split("")],["t",...ts.map(t=>mS(t,4))],["v",...ts.map(t=>mS(f(t),2))]])}(ii) Period T = 2π ÷ ω = 2π ÷ ${w}π = <b>${mS(T)} s</b>; range <b>[−${A}, ${A}]</b><br>(iii) ${n} × ${mS(T)} = <b>${mS(n*T,4)} s</b><br>(iv) From the graph ≈ <b>${Math.round(ve)} V</b> (exactly ${A} sin(${w}π × ${mS(te,5)}) = ${mS(ve,2)})<br>
+          (v) ${V1} = ${A} sin(${w}πt) → sin(${w}πt) = ${mS(V1/A,4)} → ${w}πt = sin<sup>−1</sup>(${mS(V1/A,4)}) = ${mS(Math.asin(V1/A),4)} rad (calculator in <b>radians</b>) → t = ${mS(Math.asin(V1/A),4)} ÷ ${w}π = <b>${mS(t1,4)} s</b>`,
+        scheme:["(i) 5 marks","(ii) 2 marks: T = 2π/ω and the range","(iii) 2 marks","(iv) 3 marks: read from the graph","(v) 4 marks: sin⁻¹ in radians, then divide"],
+        parts:[mkM(aNums("(i) Fill in the table:",[...ts.map((t,i)=>mf(`t at ${LB[i]}`,t,{tol:1e-6})),...ts.map((t,i)=>mf(`v at ${LB[i]}`,Math.round(f(t)),{tol:0.5}))],{grid:{rows:["t (s)","v (V)"],cols:LB.split("")}}),5),
+          mkM(aNums("(ii) Period and range:",[mf("period T",T,{tol:1e-6,unit:"s"}),mf("lowest v",-A,{tol:0}),mf("highest v",A,{tol:0})]),2),
+          mkM(aNums(`(iii) Time for ${n} full cycles:`,[mf("t",n*T,{tol:1e-6,unit:"s"})]),2),
+          mkM(aNums(`(iv) Estimate of v at t = ${mS(te,5)} s (nearest whole number):`,[mf("v",ve,{tol:Math.max(A*0.06,3),unit:"V"})]),3),
+          mkM(aNums(`(v) First t when v = ${V1} V (4 decimal places):`,[mf("t",t1,{tol:0.00006,unit:"s"})]),4)]}); }
+    const ang=[0,0.5,1,1.5,2], good=waveSvg(f,T,A,{xt:ts,xf:t=>mS(t,4)}), wr=[waveSvg(t=>A*Math.cos(w*Math.PI*t),T,A,{xt:ts,xf:t=>mS(t,4)}),waveSvg(t=>A*Math.sin(2*w*Math.PI*t),T,A,{xt:ts,xf:t=>mS(t,4)}),waveSvg(t=>-A*Math.sin(w*Math.PI*t),T,A,{xt:ts,xf:t=>mS(t,4)})];
+    return mAuto({text:`The instantaneous value of voltage in an alternating circuit at any time t seconds is given by the periodic function${mEq(eq)}(i) Copy and fill in the table for t = ${ts.map(t=>mS(t,4)).join(", ")}: the value of ${w}πt and of v.<br>(ii) Plot the graph of the function within the given domain.<br>(iii) Find the period and range of this function.<br>(iv) Solve for the first value of t when v = ${V1} V, using the function.`,marks,
+      sol:`(i)${mTable([["t",...ts.map(t=>mS(t,4))],[`${w}πt`,"0","π/2","π","3π/2","2π"],["v",...ts.map(t=>mS(f(t),2))]])}(ii)${good}(iii) Period = 2π ÷ ${w}π = <b>${mS(T)} s</b>; range <b>[−${A}, ${A}]</b><br>(iv) sin(${w}πt) = ${V1} ÷ ${A} = ${mS(V1/A,4)} → ${w}πt = ${mS(Math.asin(V1/A),4)} (radians) → <b>t = ${mS(t1,4)} s</b>`,
+      scheme:["(i) 5 marks","(ii) 5 marks: plotted points joined by a smooth curve","(iii) 2 marks","(iv) 4 marks"],
+      parts:[mkM(aNums(`(i) Fill in the table (${w}πt as a multiple of π, e.g. 0.5 for π/2):`,[...ts.map((t,i)=>mf(`${w}πt ÷ π at t = ${mS(t,4)}`,ang[i],{tol:0.001})),...ts.map(t=>mf(`v at t = ${mS(t,4)}`,Math.round(f(t)),{tol:0.5}))],{grid:{rows:[`${w}πt (× π)`,"v"],cols:ts.map(t=>mS(t,4))}}),5),
+        mkM(aNums("(ii) Plot it on paper. Read from your graph (nearest whole number):",[mf(`v at t = ${mS(T/8,5)}`,f(T/8),{tol:Math.max(A*0.06,3),unit:"V"}),mf(`v at t = ${mS(7*T/8,5)}`,f(7*T/8),{tol:Math.max(A*0.06,3),unit:"V"})]),5),
+        mkM(aNums("(iii) Period and range:",[mf("period",T,{tol:1e-6,unit:"s"}),mf("lowest v",-A,{tol:0}),mf("highest v",A,{tol:0})]),2),
+        mkM(aNums(`(iv) First t when v = ${V1} V (4 decimal places):`,[mf("t",t1,{tol:0.00006,unit:"s"})]),4)]}); }
+  /* y = R cos(θ/n − π/2) with θ in multiples of π */
+  const R=pickOne([2,3,4,5,10]), n=pickOne([2,3,4]), g=th=>R*Math.cos(th/n-Math.PI/2), th=[0.5,1,1.5,2,2.5].map(k=>k*n), ang=[0,0.5,1,1.5,2];
+  const pis=k=>{const f=mFrac(Math.round(k*4),4); if(f==="0")return "0"; if(f==="1")return "π"; if(!f.includes("/"))return `${f}π`; const [nu,de]=f.split("/"); return `${nu==="1"?"":nu}π/${de}`;};
+  const eq=`y = ${R} cos(${FR("θ",n)} − ${FR("π",2)})`, tq=0.75*n, yq=R*Math.cos(Math.PI/4), toMax=pickOne([1,-1]), thS=toMax>0?0.5*n:1.5*n;
+  const X=k=>k*Math.PI, xt=th.map(X), xf=x=>pis(x/Math.PI);
+  const good=waveSvg(t=>g(t),X(th[4]),R,{xt,xf,xlab:"θ",ylab:"y"}), wr=[waveSvg(t=>R*Math.cos(t/n),X(th[4]),R,{xt,xf,xlab:"θ",ylab:"y"}),waveSvg(t=>-g(t),X(th[4]),R,{xt,xf,xlab:"θ",ylab:"y"}),waveSvg(t=>R*Math.cos(2*t/n-Math.PI/2),X(th[4]),R,{xt,xf,xlab:"θ",ylab:"y"})];
+  return mAuto({text:`Given the periodic function${mEq(eq)}(i) Fill in a table for θ = ${th.map(pis).join(", ")}: the value of θ/${n} − π/2 and of y.<br>(ii) Plot the graph of the function within the given domain.<br>(iii) Find the period and range of this function.<br>(iv) Find the value of y when θ = ${pis(tq)}, using the function.<br>(v) Solve for the first value of θ when y is ${toMax>0?R:-R}, using the function.`,marks,
+    sol:`(i)${mTable([["θ",...th.map(pis)],[`θ/${n} − π/2`,...ang.map(pis)],["y",...th.map(k=>mS(g(X(k)),2))]])}(ii)${good}(iii) Period = 2π ÷ ${FR(1,n)} = <b>${2*n}π</b>; range <b>[−${R}, ${R}]</b><br>(iv) y = ${R} cos(${pis(tq)}/${n} − π/2) = ${R} cos(π/4) = <b>${mS(yq,4)}</b><br>
+      (v) ${toMax>0?R:-R} = ${R} cos(θ/${n} − π/2) → cos(θ/${n} − π/2) = ${toMax} → θ/${n} − π/2 = ${toMax>0?"0":"π"} → <b>θ = ${pis(thS)}</b>`,
+    scheme:["(i) 5 marks","(ii) 3 marks","(iii) 2 marks","(iv) 2 marks","(v) 4 marks"],
+    parts:[mkM(aNums("(i) Fill in the table (angles as a multiple of π, e.g. 1.5 for 3π/2):",[...th.map((k,i)=>mf(`angle at θ = ${pis(k).replace(/<[^>]+>/g,"")}`,ang[i],{tol:0.001})),...th.map(k=>mf(`y at θ = ${pis(k).replace(/<[^>]+>/g,"")}`,mR(g(X(k)),4),{tol:0.01}))],{grid:{rows:[`θ/${n} − π/2 (× π)`,"y"],cols:th.map(pis)}}),5),
+      mkM(aNums(`(ii) Plot it on paper. Read from your graph: y when θ = ${pis(1.25*n)} (1 d.p.)`,[mf("y",g(1.25*n*Math.PI),{tol:Math.max(R*0.08,0.15)})]),3),
+      mkM(aNums("(iii) Period (as a multiple of π) and range:",[mf("period ÷ π",2*n,{tol:0.001}),mf("lowest y",-R,{tol:0}),mf("highest y",R,{tol:0})]),2),
+      mkM(aNums(`(iv) y when θ = ${pis(tq)} (2 decimal places):`,[mf("y",yq,{tol:0.006})]),2),
+      mkM(aNums(`(v) First θ when y = ${toMax>0?R:-R} (as a multiple of π):`,[mf("θ ÷ π",thS,{tol:0.001})]),4)]});});
+
+/* ===================== PAPER BUILDER (all four questions, 25 marks each) ===================== */
+const MATHS_LAYOUT={
+  Q1:[[["ma-lin-solve",7],["ma-lin-model",18]]],
+  Q2:[[["ma-slope",2],["ma-quad-table",11],["ma-quad-verify",8],["ma-quad-times",4]],[["ma-quad-roots",14],["ma-quad-cost",11]],[["ma-quad-roots",13],["ma-quad-ball",12]],[["ma-quad-roots",13],["ma-quad-missile",12]]],
+  Q3:[[["ma-indices",3],["ma-logeq",5],["ma-exp-model",17]],[["ma-indices",2],["ma-logeq",4],["ma-exp-model",19]],[["ma-indices",3],["ma-logeq",3],["ma-exp-model",19]]],
+  Q4:[[["ma-triangle",9],["ma-wave",16]]]};
+function mathsPaper(which){ const qs=which&&which!=="full"?[which]:["Q1","Q2","Q3","Q4"], steps=[];
+  for(const q of qs){ const lay=pickOne(MATHS_LAYOUT[q]), ctx={};
+    lay.forEach(([id,m],i)=>{ const it=MATHS_ITEMS.find(x=>x.id===id); if(!it) throw Error("no item "+id);
+      steps.push({...it.gen(ctx,m),marks:m,id,t:it.t,l:it.l,grp:q,qlabel:`${q} (${"abcd"[i]})`}); }); }
+  return steps; }
+const MATHS_RUBRIC={all:true,qs:{Q1:"Linear equations",Q2:"Quadratics",Q3:"Exponentials & logs",Q4:"Trigonometry"}};
+function paperChoiceAll(k,R){
+  draw(`${status(MODS[k].short)}${titleRow("Exam paper",MODS[k].name)}
+     ${guideSay(`<div class="serif" style="font-size:17px;font-weight:700">Just like the real exam</div>
+       <div class="hint" style="color:#444;margin-top:5px;font-size:12px">2 hours · 100 marks · answer <b>all four</b> questions (25 marks each).<br>New numbers every time. Or practise one question at a time.</div>`)}`,
+    `${chiprow([["BACK","menu"]],"menu","")}
+     <div class="menu">
+       <button class="pb blue" data-act="wpaper" data-arg="full"><span style="font-weight:700">Full paper</span><small>Q1–Q4 · 100 marks</small></button>
+       ${Object.keys(R.qs).map((q,i)=>`<button class="pb ${["pink","yellow","mint","pink"][i]}" data-act="wpaper" data-arg="${q}"><span>${q} only – ${R.qs[q]}</span><small>25 marks · ~30 min</small></button>`).join("")}
+     </div>`);
+}
+
+/* ===================== BIO IMAGE ID – identify microbes, colonies & cells from pictures =====================
+   Every picture is drawn fresh (original SVG, randomised each time), so no two questions look the same.
+   Categories follow the Intro Biology topics: cell structure, microbial growth & culture, lab techniques, cell division. */
+const IMG_CATS={shape:["Cell shapes","S"],arr:["Cell arrangements","S"],gram:["Gram stains","L"],form:["Colony form","M"],margin:["Colony margin","M"],
+  elev:["Colony elevation","M"],plate:["Plating methods","L"],curve:["Growth curve phases","M"],struct:["Bacterial cell structures","S"],spore:["Endospores","M"],mitosis:["Stages of mitosis","D"]};
+const ir=(a,b)=>a+Math.random()*(b-a), ii=(a,b)=>Math.floor(ir(a,b+1)), ipick=a=>a[Math.floor(Math.random()*a.length)];
+const ishuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+let IMG_UID=0; const uid=()=>"i"+(++IMG_UID)+Math.floor(Math.random()*1e6);
+const f1=x=>x.toFixed(1);
+/* options: correct + up to 3 others, shuffled */
+const iq=(cat,svg,q,right,wrongs,e)=>{const opts=ishuf([right,...ishuf(wrongs.filter(w=>w!==right)).slice(0,3)]);return {cat,t:IMG_CATS[cat][1],svg,q,opts,ans:opts.indexOf(right),e};};
+/* ---------- drawing helpers ---------- */
+const GP="#4a2a7e", GPs="#2f1a52", GN="#d24a7c", GNs="#9a2a55";
+function field(inner,o={}){const id=uid();
+  return `<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="${o.label||"microscope field"}"><defs><clipPath id="c${id}"><circle cx="100" cy="100" r="92"/></clipPath>
+   <radialGradient id="g${id}" cx=".45" cy=".42" r=".7"><stop offset="0" stop-color="${o.bg1||"#fbf6ea"}"/><stop offset="1" stop-color="${o.bg2||"#e9dcc0"}"/></radialGradient></defs>
+   <circle cx="100" cy="100" r="99" fill="#1f2226"/><g clip-path="url(#c${id})"><circle cx="100" cy="100" r="92" fill="url(#g${id})"/>${inner}</g>
+   <circle cx="100" cy="100" r="92" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="3"/></svg>`;}
+function spots(n,minD,R=78,tries=900){const p=[];for(let t=0;t<tries&&p.length<n;t++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*R,x=100+r*Math.cos(a),y=100+r*Math.sin(a);if(p.every(q=>Math.hypot(q[0]-x,q[1]-y)>minD))p.push([x,y]);}return p;}
+const coccus=(x,y,c,s,r=5.2)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${c}" stroke="${s}" stroke-width=".8"/>`;
+const rod=(x,y,a,c,s,L=20,W=7)=>`<rect x="${-L/2}" y="${-W/2}" width="${L}" height="${W}" rx="${W/2}" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})" fill="${c}" stroke="${s}" stroke-width=".8"/>`;
+const vibrio=(x,y,a,c)=>`<path d="M-8 3 Q0 -7 8 3" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
+const spirillum=(x,y,a,c)=>`<path d="M-21 0 Q-17.5 -7 -14 0 T-7 0 T0 0 T7 0 T14 0 T21 0" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`;
+function chain(x,y,a,k,d){const out=[],rad=a*Math.PI/180;let cx=x-(k-1)/2*d*Math.cos(rad),cy=y-(k-1)/2*d*Math.sin(rad),ang=rad;
+  for(let i=0;i<k;i++){out.push([cx,cy,ang*180/Math.PI]);ang+=ir(-.22,.22);cx+=d*Math.cos(ang);cy+=d*Math.sin(ang);}return out;}
+function cluster(x,y,k){const p=[[x,y]];for(let t=0;t<400&&p.length<k;t++){const b=ipick(p),a=Math.random()*Math.PI*2,nx=b[0]+10.2*Math.cos(a),ny=b[1]+10.2*Math.sin(a);if(p.every(q=>Math.hypot(q[0]-nx,q[1]-ny)>9.6))p.push([nx,ny]);}return p;}
+/* arrangement scene */
+function arrangement(kind,c,s){let g="";
+  if(kind==="single-cocci") spots(ii(12,16),16).forEach(([x,y])=>g+=coccus(x,y,c,s));
+  if(kind==="diplo") spots(ii(8,11),26).forEach(([x,y])=>{const a=Math.random()*Math.PI;g+=coccus(x-5.2*Math.cos(a),y-5.2*Math.sin(a),c,s)+coccus(x+5.2*Math.cos(a),y+5.2*Math.sin(a),c,s);});
+  if(kind==="strepto") spots(ii(4,6),44,62).forEach(([x,y])=>chain(x,y,ir(0,180),ii(5,8),10.2).forEach(([a,b])=>g+=coccus(a,b,c,s)));
+  if(kind==="staph") spots(ii(4,5),48,58).forEach(([x,y])=>cluster(x,y,ii(8,13)).forEach(([a,b])=>g+=coccus(a,b,c,s)));
+  if(kind==="tetrad") spots(ii(7,9),30).forEach(([x,y])=>{const a=Math.random()*Math.PI/2;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([u,v])=>{const dx=5.2*(u*Math.cos(a)-v*Math.sin(a)),dy=5.2*(u*Math.sin(a)+v*Math.cos(a));g+=coccus(x+dx,y+dy,c,s);});});
+  if(kind==="bacilli") spots(ii(12,15),20).forEach(([x,y])=>g+=rod(x,y,ir(0,180),c,s));
+  if(kind==="streptobacilli") spots(ii(3,5),50,58).forEach(([x,y])=>chain(x,y,ir(0,180),ii(3,5),20.5).forEach(([a,b,an])=>g+=rod(a,b,an,c,s)));
+  if(kind==="vibrio") spots(ii(12,15),20).forEach(([x,y])=>g+=vibrio(x,y,ir(0,360),c));
+  if(kind==="spirillum") spots(ii(8,10),30).forEach(([x,y])=>g+=spirillum(x,y,ir(0,180),c));
+  return g;}
+/* smooth closed path through polar radius function */
+function polar(rf,cx=100,cy=100,N=180){let d="";for(let i=0;i<=N;i++){const t=i/N*Math.PI*2,r=rf(t);d+=(i?"L":"M")+f1(cx+r*Math.cos(t))+" "+f1(cy+r*Math.sin(t));}return d+"Z";}
+function agar(inner,o={}){const id=uid();
+  return `<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="${o.label||"colony on agar"}"><defs><radialGradient id="a${id}" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#f4e6b4"/><stop offset="1" stop-color="#dcc684"/></radialGradient>
+   <radialGradient id="k${id}" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#e8dcbc"/></radialGradient></defs>
+   <rect width="200" height="200" rx="10" fill="url(#a${id})"/>${inner.replace(/COL/g,`url(#k${id})`)}</svg>`;}
+const CEDGE="#a8915a";
+/* ---------- generators ---------- */
+const SHAPES={cocci:["Cocci","single-cocci","Cocci are spherical (round) cells."],bacilli:["Bacilli","bacilli","Bacilli are rod-shaped cells with rounded ends."],
+  vibrio:["Vibrios","vibrio","Vibrios are curved, comma-shaped rods (e.g. <i>Vibrio cholerae</i>)."],spirillum:["Spirilla","spirillum","Spirilla are rigid, spiral (corkscrew) shaped cells."]};
+const ARR={diplo:["Diplococci","Cocci in pairs – the cell divides once and the two cells stay together (e.g. <i>Neisseria</i>)."],
+  strepto:["Streptococci","Cocci in chains – cells divide in one plane and stay attached in a line (e.g. <i>Streptococcus</i>)."],
+  staph:["Staphylococci","Cocci in grape-like clusters – cells divide in random planes (e.g. <i>Staphylococcus aureus</i>)."],
+  tetrad:["Tetrads","Cocci in groups of four – cells divide in two planes."],
+  streptobacilli:["Streptobacilli","Rods joined end to end in chains."],bacilli:["Single bacilli","Rods lying separately, not joined together."]};
+const GRAM_WHY={pos:"<b>Purple = Gram-positive.</b> The thick peptidoglycan cell wall holds on to the crystal violet–iodine complex, so the alcohol decolouriser can't wash it out.",
+  neg:"<b>Pink/red = Gram-negative.</b> The thin peptidoglycan layer (with an outer membrane) loses the crystal violet when alcohol is added, so the cells take up the pink safranin counterstain."};
+const IMG_GEN={
+  shape(){const k=ipick(Object.keys(SHAPES)),[nm,kind,why]=SHAPES[k],c=Math.random()<.5;
+    return iq("shape",field(arrangement(kind,c?GP:GN,c?GPs:GNs)),"What shape are these bacterial cells?",nm,Object.values(SHAPES).map(s=>s[0]),why+" Bacteria are grouped by shape: cocci (spheres), bacilli (rods), vibrios (commas) and spirilla (spirals).");},
+  arr(){const k=ipick(Object.keys(ARR)),c=Math.random()<.5;
+    return iq("arr",field(arrangement(k,c?GP:GN,c?GPs:GNs)),"How are these cells arranged?",ARR[k][0],Object.keys(ARR).map(x=>ARR[x][0]),ARR[k][1]);},
+  gram(){const combos=[["staph","cocci in clusters"],["strepto","cocci in chains"],["diplo","diplococci"],["bacilli","bacilli"]],[kind,desc]=ipick(combos),pos=Math.random()<.5;
+    const right=`Gram-${pos?"positive":"negative"} ${desc}`, w=[`Gram-${pos?"negative":"positive"} ${desc}`,...combos.filter(x=>x[1]!==desc).map(x=>`Gram-${pos?"positive":"negative"} ${x[1]}`)];
+    return iq("gram",field(arrangement(kind,pos?GP:GN,pos?GPs:GNs)),"Describe this Gram stain.",right,[w[0],...ishuf(w.slice(1)).slice(0,2)],
+      (pos?GRAM_WHY.pos:GRAM_WHY.neg)+` Then describe shape and arrangement: these are ${desc}.<br>Steps: crystal violet → iodine (mordant) → alcohol (decolourise) → safranin (counterstain).`);},
+  form(){const F={circular:"Circular",irregular:"Irregular",filamentous:"Filamentous",rhizoid:"Rhizoid",punctiform:"Punctiform"},k=ipick(Object.keys(F));let g="";
+    if(k==="circular") g=`<circle cx="100" cy="100" r="${ir(52,62)}" fill="COL" stroke="${CEDGE}" stroke-width="1.6"/>`;
+    if(k==="irregular"){const ph=[0,1,2,3].map(()=>Math.random()*6.3),am=[ir(6,10),ir(5,9),ir(3,6),ir(2,4)];g=`<path d="${polar(t=>56+am[0]*Math.sin(2*t+ph[0])+am[1]*Math.sin(3*t+ph[1])+am[2]*Math.sin(5*t+ph[2])+am[3]*Math.sin(7*t+ph[3]))}" fill="COL" stroke="${CEDGE}" stroke-width="1.6"/>`;}
+    if(k==="filamentous"){g=`<circle cx="100" cy="100" r="16" fill="COL" stroke="${CEDGE}"/>`;for(let i=0;i<44;i++){const a=i/44*6.283+ir(-.06,.06),L=ir(45,78);let x=100+15*Math.cos(a),y=100+15*Math.sin(a),d=`M${f1(x)} ${f1(y)}`,an=a;
+        for(let s=0;s<6;s++){an+=ir(-.35,.35);x+=L/6*Math.cos(an);y+=L/6*Math.sin(an);d+=` L${f1(x)} ${f1(y)}`;} g+=`<path d="${d}" fill="none" stroke="#efe6cc" stroke-width="1.1"/><path d="${d}" fill="none" stroke="${CEDGE}" stroke-width=".5" opacity=".7"/>`;}}
+    if(k==="rhizoid"){g=`<circle cx="100" cy="100" r="24" fill="COL" stroke="${CEDGE}"/>`;const br=(x,y,a,L,w,dep)=>{if(dep>3||L<6)return "";const ex=x+L*Math.cos(a),ey=y+L*Math.sin(a),mx=x+L/2*Math.cos(a+ir(-.3,.3)),my=y+L/2*Math.sin(a+ir(-.3,.3));
+        return `<path d="M${f1(x)} ${f1(y)} Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}" fill="none" stroke="#fbf6e6" stroke-width="${w}" stroke-linecap="round"/><path d="M${f1(x)} ${f1(y)} Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}" fill="none" stroke="${CEDGE}" stroke-width=".6" opacity=".6"/>`+br(ex,ey,a+ir(.2,.6),L*.62,w*.7,dep+1)+br(ex,ey,a-ir(.2,.6),L*.62,w*.7,dep+1);};
+      for(let i=0;i<9;i++){const a=i/9*6.283+ir(-.2,.2);g+=br(100+22*Math.cos(a),100+22*Math.sin(a),a,ir(24,32),5,0);}}
+    if(k==="punctiform") spots(ii(28,40),14,82).forEach(([x,y])=>g+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(ir(2,3.3))}" fill="COL" stroke="${CEDGE}" stroke-width=".8"/>`);
+    const why={circular:"A round colony with a smooth outline.",irregular:"An uneven, irregular outline – not round.",filamentous:"Thin, thread-like filaments spreading out from the centre (typical of moulds / Bacillus mycoides).",rhizoid:"Branching like roots spreading from the centre.",punctiform:"Tiny pinpoint colonies (under about 1 mm)."}[k];
+    return iq("form",agar(g),"Looking at it from above, what is the <b>form</b> of this colony?",F[k],Object.values(F),why+"<br>Colony <b>form</b> = the overall shape seen from above: circular, irregular, filamentous, rhizoid, punctiform.");},
+  margin(){const M={entire:"Entire",undulate:"Undulate",lobate:"Lobate",erose:"Erose",filiform:"Filamentous"},k=ipick(Object.keys(M));let g="";
+    if(k==="entire") g=`<circle cx="100" cy="100" r="62" fill="COL" stroke="${CEDGE}" stroke-width="1.8"/>`;
+    if(k==="undulate"){const n=ii(7,10),ph=Math.random()*6;g=`<path d="${polar(t=>60+4.5*Math.sin(n*t+ph))}" fill="COL" stroke="${CEDGE}" stroke-width="1.8"/>`;}
+    if(k==="lobate"){const n=ii(5,7),ph=Math.random()*6;g=`<path d="${polar(t=>48+16*Math.pow(.5+.5*Math.cos(n*t+ph),.55))}" fill="COL" stroke="${CEDGE}" stroke-width="1.8"/>`;}
+    if(k==="erose"){const n=ii(26,34);g=`<path d="${polar(t=>{const u=(t*n/(2*Math.PI))%1;return 59+5*(u<.5?u*2:2-u*2)+ir(-.8,.8);},100,100,n*8)}" fill="COL" stroke="${CEDGE}" stroke-width="1.4" stroke-linejoin="miter"/>`;}
+    if(k==="filiform"){g=`<circle cx="100" cy="100" r="54" fill="COL" stroke="${CEDGE}" stroke-width="1.4"/>`;for(let i=0;i<120;i++){const a=i/120*6.283+ir(-.02,.02),L=ir(6,16),a2=a+ir(-.25,.25);
+        g+=`<path d="M${f1(100+53*Math.cos(a))} ${f1(100+53*Math.sin(a))} L${f1(100+(53+L)*Math.cos(a2))} ${f1(100+(53+L)*Math.sin(a2))}" stroke="${CEDGE}" stroke-width=".7"/>`;}}
+    const why={entire:"A smooth, unbroken edge.",undulate:"A gently wavy edge.",lobate:"Deep rounded lobes around the edge.",erose:"An irregular, jagged (toothed) edge.",filiform:"Fine hair-like filaments sticking out from the edge."}[k];
+    return iq("margin",agar(g),"Look at the <b>edge (margin)</b> of this colony. What type is it?",M[k],Object.values(M),why+"<br>Colony <b>margin</b> = the shape of the edge: entire, undulate, lobate, erose, filamentous.");},
+  elev(){const E={flat:"Flat",raised:"Raised",convex:"Convex",umbonate:"Umbonate",crateriform:"Crateriform"},k=ipick(Object.keys(E)),L=35,R=185,B=118;
+    const prof={flat:`M${L} ${B} L${L+6} ${B-6} L${R-6} ${B-6} L${R} ${B}`,raised:`M${L} ${B} L${L+4} ${B-22} Q${L+6} ${B-24} ${L+12} ${B-24} L${R-12} ${B-24} Q${R-6} ${B-24} ${R-4} ${B-22} L${R} ${B}`,
+      convex:`M${L} ${B} Q${(L+R)/2} ${B-70} ${R} ${B}`,umbonate:`M${L} ${B} Q${L+30} ${B-26} ${(L+R)/2-18} ${B-30} Q${(L+R)/2-10} ${B-56} ${(L+R)/2} ${B-56} Q${(L+R)/2+10} ${B-56} ${(L+R)/2+18} ${B-30} Q${R-30} ${B-26} ${R} ${B}`,
+      crateriform:`M${L} ${B} Q${L+8} ${B-38} ${L+28} ${B-36} Q${(L+R)/2} ${B-6} ${R-28} ${B-36} Q${R-8} ${B-38} ${R} ${B}`}[k];
+    const id=uid();
+    const svg=`<svg viewBox="0 0 220 170" class="imgsvg" role="img" aria-label="colony seen from the side"><defs><linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#e4d6b0"/></linearGradient></defs>
+      <rect x="0" y="0" width="220" height="170" rx="10" fill="#eef3f7"/><rect x="8" y="${B}" width="204" height="40" rx="3" fill="#e2cd8a" stroke="#b79d55"/>
+      <text x="14" y="${B+26}" font-family="Verdana" font-size="11" fill="#7a6630">agar</text><path d="${prof}Z" fill="url(#s${id})" stroke="${CEDGE}" stroke-width="2"/>
+      <text x="110" y="20" text-anchor="middle" font-family="Verdana" font-size="11" fill="#5a5f66">side view (cut through the colony)</text></svg>`;
+    const why={flat:"Very thin, hardly any height.",raised:"Lifted above the agar with a flat top and steep sides.",convex:"Dome-shaped – a smooth curved top.",umbonate:"A dome with a raised knob (umbo) in the middle.",crateriform:"A raised rim with a sunken (crater-like) centre."}[k];
+    return iq("elev",svg,"What is the <b>elevation</b> of this colony (seen from the side)?",E[k],Object.values(E),why+"<br>Colony <b>elevation</b> = the side profile: flat, raised, convex, umbonate, crateriform.");},
+  plate(){const P={streak:"Streak plate",spread:"Spread plate",pour:"Pour plate",lawn:"Lawn"},k=ipick(Object.keys(P)),id=uid();let g="";
+    const col=(x,y,r)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="#fbf7ea" stroke="#b9a466" stroke-width=".7"/>`;
+    if(k==="spread") spots(ii(45,65),10,76).forEach(([x,y])=>g+=col(x,y,ir(2.6,3.8)));
+    if(k==="pour"){spots(ii(50,70),8,80).forEach(([x,y])=>{const sub=Math.random()<.65; g+=sub?`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(ir(1.4,2.6))}" ry="${f1(ir(.8,1.3))}" transform="rotate(${f1(ir(0,180))} ${f1(x)} ${f1(y)})" fill="#f3ead0" stroke="#c2ad6e" stroke-width=".6" opacity=".85"/>`:col(x,y,ir(2.5,4.5));});}
+    if(k==="lawn") g=`<circle cx="100" cy="100" r="80" fill="#f8f1da" opacity=".95"/><circle cx="100" cy="100" r="80" fill="url(#t${id})"/>`;
+    if(k==="streak"){const Q=[[100,100,-150,-30],[100,100,-30,90],[100,100,90,210]],rr=74;
+      /* quadrant 1: dense growth band; 2: merging; 3: separate colonies */
+      const zig=(a0,a1,n,rin,rout)=>{const pts=[];for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180,r=i%2?rin:rout;pts.push([100+r*Math.cos(a),100+r*Math.sin(a)]);}return pts;};
+      const p1=zig(-160,-60,7,22,74);g+=`<polyline points="${p1.map(p=>p.map(f1).join(",")).join(" ")}" fill="none" stroke="#f7efd5" stroke-width="9" stroke-linejoin="round" opacity=".95"/><polyline points="${p1.map(p=>p.map(f1).join(",")).join(" ")}" fill="none" stroke="#c9b479" stroke-width="1" opacity=".5"/>`;
+      const seg=(pts,step,rad,jit)=>{let s="";for(let i=0;i<pts.length-1;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1],L=Math.hypot(x1-x0,y1-y0);for(let d=0;d<L;d+=step){const u=d/L;s+=col(x0+(x1-x0)*u+ir(-jit,jit),y0+(y1-y0)*u+ir(-jit,jit),rad());}}return s;};
+      g+=seg(zig(-55,40,6,24,74),3.2,()=>ir(2.4,3.2),.8)+seg(zig(45,135,5,26,74),8,()=>ir(2.4,3.4),1.4)+seg(zig(140,195,3,30,72),15,()=>ir(2.8,3.8),2);}
+    const svg=`<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="agar plate seen from above"><defs><radialGradient id="p${id}" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#f3e3a6"/><stop offset="1" stop-color="#d9c07a"/></radialGradient>
+      <pattern id="t${id}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#d8c58e" opacity=".6"/><circle cx="5" cy="4.5" r=".6" fill="#e9dcae" opacity=".7"/></pattern></defs>
+      <circle cx="100" cy="100" r="96" fill="#dfe6ec" stroke="#9aa4ad" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="url(#p${id})" stroke="#b9a466"/>${g}<circle cx="100" cy="100" r="92" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`;
+    const why={streak:"Lines of growth in sections round the plate, thinning out until single, isolated colonies appear in the last section. Used to get a <b>pure culture</b>.",
+      spread:"Colonies spread evenly over the surface, all a similar size – the sample was spread with a spreader on top of set agar. Used for counting colonies.",
+      pour:"Colonies throughout the agar – small lens-shaped ones inside it and larger round ones on the surface – because the sample was mixed with molten agar before it set.",
+      lawn:"Growth covers the whole surface with no separate colonies (confluent growth) – used e.g. for antibiotic disc tests."}[k];
+    return iq("plate",svg,"Which technique produced this plate?",P[k],Object.values(P),why);},
+  curve(){const ph=ipick(["lag","log","stationary","death"]),NM={lag:"Lag phase",log:"Log phase",stationary:"Stationary phase",death:"Death phase"};
+    const X0=36,Y0=150,pts=[[X0,130],[70,128],[120,52],[175,42],[214,72]],seg={lag:[0,1],log:[1,2],stationary:[2,3],death:[3,4]}[ph];
+    const path=`M${X0} 130 L70 128 C90 124 104 80 120 52 C132 40 160 40 175 42 C190 44 204 58 214 72`;
+    const sub={lag:"M36 130 L70 128",log:"M70 128 C90 124 104 80 120 52",stationary:"M120 52 C132 40 160 40 175 42",death:"M175 42 C190 44 204 58 214 72"}[ph];
+    const [xa,xb]=[pts[seg[0]][0],pts[seg[1]][0]];
+    const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="bacterial growth curve"><rect width="230" height="175" rx="10" fill="#fff"/>
+      <rect x="${xa}" y="20" width="${xb-xa}" height="${Y0-20}" fill="#FFF3C4"/><line x1="${X0}" y1="16" x2="${X0}" y2="${Y0}" stroke="#333" stroke-width="1.5"/><line x1="${X0}" y1="${Y0}" x2="220" y2="${Y0}" stroke="#333" stroke-width="1.5"/>
+      <text x="12" y="88" font-family="Verdana" font-size="10" fill="#333" transform="rotate(-90 12 88)" text-anchor="middle">log number of cells</text><text x="128" y="168" font-family="Verdana" font-size="10" fill="#333" text-anchor="middle">time</text>
+      <path d="${path}" fill="none" stroke="#9aa4ad" stroke-width="3"/><path d="${sub}" fill="none" stroke="#E65100" stroke-width="5" stroke-linecap="round"/>
+      <text x="${(xa+xb)/2}" y="${Y0-6}" font-family="Verdana" font-size="14" font-weight="bold" fill="#E65100" text-anchor="middle">?</text></svg>`;
+    const why={lag:"Cells are adapting to the new medium – making enzymes and growing in size – but hardly dividing yet, so numbers stay almost level.",
+      log:"Cells divide at their fastest, constant rate by binary fission, so the number doubles every generation (a straight line on a log scale).",
+      stationary:"Nutrients run low and waste builds up, so the rate of division equals the rate of death – the number stays level.",
+      death:"Cells die faster than they are produced because nutrients are used up and toxic waste has built up, so numbers fall."}[ph];
+    return iq("curve",svg,"Which phase of the bacterial growth curve is highlighted?",NM[ph],Object.values(NM),why);},
+  struct(){const S={flagellum:["Flagellum","A long whip-like tail that rotates to move the cell (motility)."],pilus:["Pilus","Short hair-like projections used to stick to surfaces, and (sex pilus) to transfer DNA in conjugation."],
+      capsule:["Capsule","A slimy outer layer that protects the cell (e.g. from drying out and from white blood cells) and helps it stick."],wall:["Cell wall","A rigid layer of peptidoglycan outside the membrane that keeps the cell's shape and stops it bursting."],
+      nucleoid:["Nucleoid","The region where the single circular chromosome sits – there is no nucleus or nuclear membrane in a prokaryote."],plasmid:["Plasmid","A small, separate ring of DNA – often carries genes such as antibiotic resistance."],
+      ribosome:["Ribosome","Small particles where proteins are made (translation). Found in every cell, prokaryote or eukaryote."]},k=ipick(Object.keys(S));
+    const T={flagellum:[214,90],pilus:[96,46],capsule:[150,37],wall:[124,48],nucleoid:[100,88],plasmid:[152,98],ribosome:[72,104]}[k];
+    const LB={flagellum:[214,40],pilus:[66,14],capsule:[176,14],wall:[110,14],nucleoid:[80,162],plasmid:[184,160],ribosome:[36,160]}[k];
+    let rib="";for(let i=0;i<26;i++){const x=ir(52,168),y=ir(76,112);if(Math.hypot(x-100,y-90)>14&&Math.hypot(x-152,y-104)>9)rib+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="1.6" fill="#7b5ea7"/>`;}
+    rib+=`<circle cx="72" cy="104" r="2.2" fill="#7b5ea7"/>`;
+    let pili="";[[62,56],[80,50],[96,48],[140,50],[64,124],[90,131],[120,131],[146,128]].forEach(([x,y],i)=>pili+=`<line x1="${x}" y1="${y}" x2="${x+(i%2?3:-3)}" y2="${y<90?y-12:y+12}" stroke="#555" stroke-width="1.3"/>`);
+    const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="diagram of a bacterial cell"><rect width="230" height="175" rx="10" fill="#f4f8fb"/>
+      <rect x="24" y="28" width="172" height="124" rx="62" fill="#e9f5e4" stroke="#8fbf86" stroke-width="2" stroke-dasharray="4 2"/>
+      <rect x="40" y="48" width="140" height="84" rx="42" fill="#fff8e7" stroke="#6b5a2e" stroke-width="3.2"/><rect x="45" y="53" width="130" height="74" rx="37" fill="#fdf2d2" stroke="#b08d3f" stroke-width="1.2"/>
+      ${pili}<path d="M180 90 Q188 80 196 90 T212 90 T228 90" fill="none" stroke="#555" stroke-width="2"/>
+      <path d="M86 82 C92 74 102 98 108 84 S118 92 112 100 S94 102 90 94 S80 90 86 82" fill="none" stroke="#2E6DA4" stroke-width="2.2"/>
+      <circle cx="152" cy="104" r="6" fill="none" stroke="#C62828" stroke-width="2"/>${rib}
+      <line x1="${LB[0]}" y1="${LB[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#E65100" stroke-width="2"/><circle cx="${T[0]}" cy="${T[1]}" r="3.4" fill="#E65100" stroke="#fff" stroke-width="1"/>
+      <circle cx="${LB[0]}" cy="${LB[1]}" r="10" fill="#E65100"/><text x="${LB[0]}" y="${LB[1]+4.5}" text-anchor="middle" font-family="Verdana" font-size="13" font-weight="bold" fill="#fff">?</text></svg>`;
+    return iq("struct",svg,"What is the structure the arrow points to?",S[k][0],Object.values(S).map(v=>v[0]),S[k][1]);},
+  spore(){const P={terminal:"Terminal endospores",central:"Central endospores",subterminal:"Subterminal endospores"},k=ipick(Object.keys(P));let g="";
+    spots(ii(10,13),22).forEach(([x,y])=>{const a=ir(0,180),off={terminal:7.5,central:0,subterminal:4.2}[k],rad=a*Math.PI/180,sx=x+off*Math.cos(rad),sy=y+off*Math.sin(rad);
+      g+=rod(x,y,a,"#e0739b","#a8456c",22,7.4)+`<ellipse cx="${f1(sx)}" cy="${f1(sy)}" rx="${k==="terminal"?4.6:3.6}" ry="${k==="terminal"?4.2:2.9}" transform="rotate(${f1(a)} ${f1(sx)} ${f1(sy)})" fill="#2e9d55" stroke="#1d6b39" stroke-width=".7"/>`;});
+    spots(4,20).forEach(([x,y])=>g+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="3.6" ry="2.8" fill="#2e9d55" stroke="#1d6b39" stroke-width=".7"/>`);
+    return iq("spore",field(g,{label:"endospore stain"}),"Endospore stain: green = spores, pink = cells. Where are the endospores in the cells?",P[k],[...Object.values(P),"Capsules"],
+      `${{terminal:"The spores sit right at the end of the cell (it can look like a drumstick, e.g. <i>Clostridium tetani</i>).",central:"The spores sit in the middle of the cell (e.g. <i>Bacillus anthracis</i>).",subterminal:"The spores sit between the middle and the end of the cell."}[k]}<br>Endospores are tough, dormant structures that let some bacteria (e.g. <i>Bacillus</i>, <i>Clostridium</i>) survive heat, drying and disinfectants. In this stain, malachite green colours the spores and safranin colours the cells pink.`);},
+  mitosis(){const N={interphase:"Interphase",prophase:"Prophase",metaphase:"Metaphase",anaphase:"Anaphase",telophase:"Telophase"},k=ipick(Object.keys(N)),cx=100,cy=100;
+    const X=(x,y,a,c)=>`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"><path d="M-6 -7 L6 7 M6 -7 L-6 7" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/><circle r="1.6" fill="#333"/></g>`;
+    const V=(x,y,a,c)=>`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"><path d="M-6 6 L0 -4 L6 6" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    const C=["#C62828","#1E64B0","#2E7D32","#E65100"];let g="",cell=`<ellipse cx="${cx}" cy="${cy}" rx="84" ry="74" fill="#fdf0f3" stroke="#b5657e" stroke-width="2.4"/>`;
+    const spindle=(y1,y2)=>{let s="";for(let i=-3;i<=3;i++)s+=`<path d="M${cx} ${y1} Q${cx+i*22} ${cy} ${cx} ${y2}" fill="none" stroke="#9aa4ad" stroke-width="1"/>`;return s;};
+    if(k==="interphase"){g=`<circle cx="${cx}" cy="${cy}" r="34" fill="#efe1f2" stroke="#7b5ea7" stroke-width="2"/><circle cx="${cx+8}" cy="${cy-6}" r="8" fill="#b79ac9"/>`;for(let i=0;i<9;i++)g+=`<path d="M${f1(ir(76,118))} ${f1(ir(78,120))} q${f1(ir(-8,8))} ${f1(ir(-8,8))} ${f1(ir(-10,10))} ${f1(ir(-6,6))}" fill="none" stroke="#7b5ea7" stroke-width="1.6"/>`;}
+    if(k==="prophase"){g=`<circle cx="${cx}" cy="${cy}" r="40" fill="none" stroke="#7b5ea7" stroke-width="1.6" stroke-dasharray="5 4"/>`;spots(4,20,24).forEach(([x,y],i)=>g+=X(x,y,ir(0,90),C[i]));g+=`<circle cx="${cx}" cy="${cy-64}" r="3" fill="#555"/><circle cx="${cx}" cy="${cy+64}" r="3" fill="#555"/>`;}
+    if(k==="metaphase"){g=spindle(cy-64,cy+64)+`<circle cx="${cx}" cy="${cy-64}" r="3" fill="#555"/><circle cx="${cx}" cy="${cy+64}" r="3" fill="#555"/>`;[-27,-9,9,27].forEach((dx,i)=>g+=X(cx+dx,cy,90,C[i]));}
+    if(k==="anaphase"){g=spindle(cy-64,cy+64);[-24,-8,8,24].forEach((dx,i)=>{g+=V(cx+dx*.8,cy-34,0,C[i])+V(cx+dx*.8,cy+34,180,C[i]);});}
+    if(k==="telophase"){cell=`<path d="M100 26 C40 26 16 60 40 92 C46 100 46 100 40 108 C16 140 40 174 100 174 C160 174 184 140 160 108 C154 100 154 100 160 92 C184 60 160 26 100 26Z" fill="#fdf0f3" stroke="#b5657e" stroke-width="2.4" transform="rotate(90 100 100)"/>`;
+      g=`<circle cx="${cx}" cy="${cy-42}" r="24" fill="#efe1f2" stroke="#7b5ea7" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="${cx}" cy="${cy+42}" r="24" fill="#efe1f2" stroke="#7b5ea7" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+      for(let i=0;i<4;i++){g+=`<path d="M${f1(ir(88,112))} ${f1(ir(-52,-34)+cy)} q4 6 8 0" fill="none" stroke="${C[i]}" stroke-width="2.2"/><path d="M${f1(ir(88,112))} ${f1(ir(34,52)+cy)} q4 6 8 0" fill="none" stroke="${C[i]}" stroke-width="2.2"/>`;}}
+    const svg=`<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="dividing cell"><rect width="200" height="200" rx="10" fill="#f6f2f8"/>${cell}${g}</svg>`;
+    const why={interphase:"The nucleus is intact and the DNA is loose chromatin (not visible as chromosomes). The cell grows and copies its DNA (S phase) – not actually part of mitosis.",
+      prophase:"Chromosomes condense and become visible as X-shapes (two sister chromatids), the nuclear membrane breaks down and spindle fibres start to form from the poles.",
+      metaphase:"Chromosomes line up across the middle (equator) of the cell, attached to spindle fibres at their centromeres.",
+      anaphase:"Sister chromatids are pulled apart to opposite poles by the shortening spindle fibres (they look like Vs).",
+      telophase:"Nuclear membranes re-form around the two sets of chromosomes at each pole, and the cell starts to pinch in two (cytokinesis follows)."}[k];
+    return iq("mitosis",svg,"Which stage of mitosis is shown?",N[k],Object.values(N),why+"<br>Order: <b>Prophase → Metaphase → Anaphase → Telophase</b> (PMAT).");}
+};
+
+
+/* ===================== BIO IMAGE ID – more picture types ===================== */
+Object.assign(IMG_CATS,{organelle:["Cell organelles","S"],celltype:["Cell types","S"],microscope:["Microscope parts","L"],equipment:["Lab equipment","L"],
+  dna:["DNA structure","G"],clado:["Cladograms","C"]});
+/* arrow + "?" label used by the diagram questions */
+const qArrow=(T,LB)=>`<line x1="${LB[0]}" y1="${LB[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#E65100" stroke-width="2"/><circle cx="${T[0]}" cy="${T[1]}" r="3.4" fill="#E65100" stroke="#fff" stroke-width="1"/><circle cx="${LB[0]}" cy="${LB[1]}" r="10" fill="#E65100"/><text x="${LB[0]}" y="${LB[1]+4.5}" text-anchor="middle" font-family="Verdana" font-size="13" font-weight="bold" fill="#fff">?</text>`;
+const mito=(x,y,a,sc=1)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${sc})"><ellipse rx="16" ry="8" fill="#f7c9a8" stroke="#b5653a" stroke-width="1.6"/><path d="M-11 0 L-8 -5 L-5 5 L-2 -5 L1 5 L4 -5 L7 5 L10 0" fill="none" stroke="#b5653a" stroke-width="1.1"/></g>`;
+const chloro=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="15" ry="8" fill="#7cc36a" stroke="#2f7a2a" stroke-width="1.5"/><path d="M-9 -3 h6 M-9 0 h6 M-9 3 h6 M1 -3 h7 M1 0 h7 M1 3 h7" stroke="#2f7a2a" stroke-width="1.2"/></g>`;
+function animalCell(){
+  let ribs=""; [[60,50],[130,40],[175,85],[140,140],[70,140],[45,100],[120,120],[180,120]].forEach(([x,y])=>ribs+=`<circle cx="${x}" cy="${y}" r="1.8" fill="#7b5ea7"/>`);
+  let er=""; for(let i=0;i<4;i++) er+=`<path d="M${50+i*6} ${58+i*2} q6 12 0 24 q-6 12 0 24" fill="none" stroke="#5c8fc7" stroke-width="2"/>`;
+  for(let i=0;i<10;i++) er+=`<circle cx="${52+(i%4)*6+(i%2?3:-3)}" cy="${62+i*7}" r="1.4" fill="#2b4f7a"/>`;
+  let golgi=""; for(let i=0;i<4;i++) golgi+=`<path d="M${150} ${106+i*6} q14 -8 28 0" fill="none" stroke="#c0559a" stroke-width="2.6" stroke-linecap="round"/>`;
+  return `<path d="M115 16 C175 14 212 48 208 92 C204 140 160 162 112 160 C60 158 22 132 24 88 C26 44 62 18 115 16Z" fill="#fdf3e7" stroke="#b07a4e" stroke-width="2.6"/>${er}
+   <circle cx="100" cy="86" r="26" fill="#e8ddf3" stroke="#7b5ea7" stroke-width="2"/><circle cx="106" cy="82" r="8" fill="#9b7fc2"/>
+   ${mito(160,58,20)}${mito(70,128,-15)}${golgi}${ribs}`;
+}
+function plantCell(){
+  return `<rect x="16" y="14" width="198" height="148" rx="8" fill="#eaf6e4" stroke="#4c8c3a" stroke-width="6"/><rect x="24" y="22" width="182" height="132" rx="5" fill="#f7fbef" stroke="#8a6d3b" stroke-width="1.4"/>
+   <rect x="78" y="42" width="112" height="92" rx="16" fill="#dcebf7" stroke="#7aa1c4" stroke-width="1.6"/>
+   <circle cx="50" cy="62" r="18" fill="#e8ddf3" stroke="#7b5ea7" stroke-width="2"/><circle cx="54" cy="58" r="6" fill="#9b7fc2"/>
+   ${chloro(52,118,-20)}${chloro(100,146,8)}${chloro(150,32,0)}${chloro(196,90,90)}${mito(48,92,30,.8)}`;
+}
+const ORG={
+  animal:{nucleus:[[88,118],[30,178]],mito:[[160,68],[214,34]],golgi:[[166,122],[218,172]],rer:[[56,100],[12,54]],membrane:[[200,80],[218,48]]},
+  plant:{wall:[[118,25],[150,11]],vacuole:[[134,98],[218,178]],chloro:[[150,42],[214,14]],nucleus:[[50,84],[12,176]],mito:[[48,102],[12,130]]}};
+const ORG_NAME={nucleus:["Nucleus","Contains the DNA and controls the cell; surrounded by a nuclear membrane."],nucleolus:["Nucleolus","Dense region inside the nucleus that makes ribosomes."],
+  mito:["Mitochondrion","Site of aerobic respiration – releases energy as ATP."],golgi:["Golgi apparatus","Stack of flattened sacs that modifies, packages and sends out proteins in vesicles."],
+  rer:["Rough endoplasmic reticulum","Membranes covered in ribosomes – makes and transports proteins."],membrane:["Cell membrane","Selectively permeable phospholipid bilayer that controls what enters and leaves the cell."],
+  wall:["Cell wall","Rigid cellulose layer outside the membrane that supports the plant cell and stops it bursting."],vacuole:["Vacuole","Large permanent sac of cell sap that keeps the plant cell turgid."],
+  chloro:["Chloroplast","Site of photosynthesis – contains chlorophyll."]};
+const NAMES_ALL=Object.values(ORG_NAME).map(x=>x[0]);
+IMG_GEN.organelle=()=>{const plant=Math.random()<.45,set=plant?ORG.plant:ORG.animal,k=ipick(Object.keys(set)),[T,LB]=set[k];
+  const svg=`<svg viewBox="0 0 230 190" class="imgsvg" role="img" aria-label="diagram of a ${plant?"plant":"animal"} cell"><rect width="230" height="190" rx="10" fill="#f6f8fa"/><g transform="translate(0 10)">${plant?plantCell():animalCell()}</g>${qArrow(T,LB)}</svg>`;
+  return iq("organelle",svg,`Which part of this ${plant?"plant":"animal"} cell is the arrow pointing to?`,ORG_NAME[k][0],NAMES_ALL,ORG_NAME[k][1]);};
+IMG_GEN.celltype=()=>{const k=ipick(["bact","animal","plant","yeast"]);let g="";
+  if(k==="animal") g=animalCell(); if(k==="plant") g=plantCell();
+  if(k==="bact") g=`<rect x="40" y="62" width="130" height="54" rx="27" fill="#eaf6e4" stroke="#6b5a2e" stroke-width="3"/><path d="M90 86 C96 76 108 100 114 86 S126 92 118 102 S96 104 92 96 S84 92 90 86" fill="none" stroke="#2E6DA4" stroke-width="2"/><circle cx="140" cy="100" r="5" fill="none" stroke="#C62828" stroke-width="1.8"/>${[60,72,128,150,66,156].map((x,i)=>`<circle cx="${x}" cy="${74+i*6%30}" r="1.6" fill="#7b5ea7"/>`).join("")}<path d="M170 89 Q180 79 188 89 T204 89 T220 89" fill="none" stroke="#555" stroke-width="2"/><text x="115" y="140" text-anchor="middle" font-family="Verdana" font-size="10" fill="#5a5f66">about 2 μm long</text>`;
+  if(k==="yeast") g=`<ellipse cx="100" cy="92" rx="52" ry="40" fill="#fff6df" stroke="#a88a3a" stroke-width="2.4"/><ellipse cx="160" cy="70" rx="22" ry="17" fill="#fff6df" stroke="#a88a3a" stroke-width="2.4"/><circle cx="92" cy="96" r="14" fill="#e8ddf3" stroke="#7b5ea7" stroke-width="1.8"/><ellipse cx="118" cy="84" rx="14" ry="10" fill="#dcebf7" stroke="#7aa1c4"/>${mito(76,70,10,.7)}<text x="115" y="160" text-anchor="middle" font-family="Verdana" font-size="10" fill="#5a5f66">about 5–10 μm</text>`;
+  const N={bact:["Bacterium","No nucleus – the DNA lies free in the cytoplasm (nucleoid). Small (1–5 μm), with ribosomes, a cell wall, often a flagellum and plasmids: a prokaryote."],
+    animal:["Animal cell","Eukaryotic: nucleus and membrane-bound organelles, but no cell wall, no chloroplasts and no large permanent vacuole; irregular shape."],
+    plant:["Plant cell","Eukaryotic with a cellulose cell wall, chloroplasts and a large permanent vacuole; regular, box-like shape."],
+    yeast:["Yeast cell","A single-celled fungus (eukaryote) with a nucleus – shown budding: a small daughter cell grows out of the parent."]};
+  const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="a cell"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}</svg>`;
+  return iq("celltype",svg,"What type of cell is this?",N[k][0],Object.values(N).map(x=>x[0]),N[k][1]);};
+const MIC={eye:["Eyepiece lens",[95,12],[40,14],"The lens you look through – usually ×10."],obj:["Objective lens",[95,96],[36,92],"The lenses near the specimen (e.g. ×4, ×10, ×40, ×100). Total magnification = eyepiece × objective."],
+  stage:["Stage",[66,113],[22,124],"The flat platform that holds the slide (with clips)."],coarse:["Coarse focus knob",[150,98],[206,82],"The large knob – moves the stage a lot. Use it first, on low power only."],
+  fine:["Fine focus knob",[150,124],[208,128],"The small knob – makes tiny adjustments to sharpen the image, especially at high power."],light:["Light source",[96,141],[30,160],"The lamp that shines light up through the specimen."],
+  diaph:["Diaphragm",[96,121],[200,158],"Under the stage – controls how much light reaches the specimen (brightness and contrast)."],arm:["Arm",[150,66],[206,46],"Used to carry the microscope (with a hand under the base) and joins the head to the base."]};
+IMG_GEN.microscope=()=>{const k=ipick(Object.keys(MIC)),[nm,T,LB,why]=MIC[k];
+  const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="light microscope"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>
+    <rect x="40" y="150" width="132" height="15" rx="5" fill="#5b6470"/><path d="M150 150 L150 76 Q150 46 120 42 L106 42" fill="none" stroke="#6b7480" stroke-width="15" stroke-linecap="round"/>
+    <rect x="86" y="20" width="19" height="58" fill="#8b949e"/><rect x="88" y="6" width="15" height="16" rx="2" fill="#3d434a"/>
+    <rect x="80" y="76" width="31" height="8" rx="3" fill="#4a525c"/><rect x="82" y="84" width="7" height="16" fill="#6b7480"/><rect x="92" y="84" width="7" height="22" fill="#3d434a"/><rect x="102" y="84" width="6" height="13" fill="#6b7480"/>
+    <rect x="60" y="110" width="84" height="7" fill="#3d434a"/><rect x="78" y="107" width="36" height="3" fill="#bfe3f2"/><path d="M66 107 l10 0 M116 107 l10 0" stroke="#9aa4ad" stroke-width="2"/>
+    <rect x="86" y="118" width="20" height="7" fill="#7a838d"/><circle cx="96" cy="141" r="8" fill="#ffe066" stroke="#c9a400"/>
+    <circle cx="150" cy="98" r="11" fill="#4a525c"/><circle cx="150" cy="124" r="6" fill="#4a525c"/>${qArrow(T,LB)}</svg>`;
+  return iq("microscope",svg,"Which part of the light microscope is labelled?",nm,Object.values(MIC).map(x=>x[0]),why);};
+const EQ={loop:["Inoculating loop",`<rect x="30" y="80" width="90" height="12" rx="5" fill="#6b4f2e"/><line x1="120" y1="86" x2="185" y2="86" stroke="#9aa4ad" stroke-width="2.4"/><circle cx="192" cy="86" r="7" fill="none" stroke="#9aa4ad" stroke-width="2.4"/>`,"A wire loop (flamed red-hot before and after use) for transferring and streaking microbes."],
+  spreader:["Spreader",`<path d="M60 30 L120 120 L190 120" fill="none" stroke="#a9d3e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 30 L120 120 L190 120" fill="none" stroke="#5c8fc7" stroke-width="1.4"/>`,"An L-shaped (hockey-stick) glass or plastic spreader for spreading a sample evenly over agar."],
+  bunsen:["Bunsen burner",`<rect x="80" y="140" width="70" height="12" rx="4" fill="#5b6470"/><rect x="106" y="62" width="18" height="80" fill="#8b949e"/><rect x="103" y="110" width="24" height="10" fill="#4a525c"/><path d="M115 60 C100 40 108 22 115 6 C122 22 130 40 115 60Z" fill="#7fb8ec" stroke="#2468AE"/><path d="M115 58 C110 46 112 36 115 28 C118 36 120 46 115 58Z" fill="#cfe6fb"/>`,"Heats things and creates rising air that carries microbes away from the work area (aseptic technique)."],
+  petri:["Petri dish",`<circle cx="115" cy="88" r="64" fill="#dfe6ec" stroke="#9aa4ad" stroke-width="2"/><circle cx="115" cy="88" r="56" fill="#f1e2b0" stroke="#c9b479"/><circle cx="115" cy="88" r="60" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>`,"A shallow lidded dish that holds agar for growing microbes."],
+  pipette:["Micropipette",`<rect x="100" y="8" width="30" height="10" rx="3" fill="#3d434a"/><rect x="108" y="18" width="14" height="10" fill="#8b949e"/><rect x="98" y="28" width="34" height="80" rx="8" fill="#e0e4e8" stroke="#6b7480" stroke-width="2"/><rect x="104" y="46" width="22" height="12" fill="#fff" stroke="#6b7480"/><text x="115" y="56" text-anchor="middle" font-family="monospace" font-size="9">100</text><path d="M104 108 L126 108 L118 160 L112 160Z" fill="#f2f2f2" stroke="#9aa4ad" stroke-width="1.5"/>`,"Measures and transfers small, accurate volumes (microlitres) using disposable tips."],
+  conical:["Conical flask",`<path d="M100 14 L130 14 L130 60 L170 150 Q172 158 162 158 L68 158 Q58 158 60 150 L100 60Z" fill="#eef6fb" stroke="#6b7480" stroke-width="2.4"/><path d="M78 118 L152 118 L167 150 Q168 155 162 155 L68 155 Q62 155 63 150Z" fill="#9fd0ee"/>`,"A cone-shaped flask (Erlenmeyer) – easy to swirl without spilling; used for cultures and titrations."],
+  cylinder:["Measuring cylinder",`<rect x="96" y="14" width="38" height="134" fill="#eef6fb" stroke="#6b7480" stroke-width="2.4"/><rect x="98" y="70" width="34" height="76" fill="#9fd0ee"/><rect x="78" y="146" width="74" height="10" rx="3" fill="#6b7480"/>${[30,46,62,78,94,110,126].map(y=>`<line x1="96" y1="${y}" x2="108" y2="${y}" stroke="#6b7480"/>`).join("")}`,"A tall graduated cylinder for measuring volumes of liquid."],
+  tube:["Test tube",`<path d="M100 12 L100 140 Q100 162 115 162 Q130 162 130 140 L130 12" fill="#eef6fb" stroke="#6b7480" stroke-width="2.4"/><path d="M101 100 L101 140 Q101 160 115 160 Q129 160 129 140 L129 100Z" fill="#f4c27a"/>`,"A small glass tube for holding, mixing or heating liquids and broth cultures."]};
+IMG_GEN.equipment=()=>{const k=ipick(Object.keys(EQ)),[nm,g,why]=EQ[k];
+  return iq("equipment",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="lab equipment"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}</svg>`,"What is this piece of lab equipment?",nm,Object.values(EQ).map(x=>x[0]),why);};
+const PAIR={A:"T",T:"A",C:"G",G:"C"};
+IMG_GEN.dna=()=>{const bases=Array.from({length:4},()=>ipick(["A","T","C","G"])),col={A:"#E65100",T:"#2E7D32",C:"#1E64B0",G:"#C62828"};
+  let g="";bases.forEach((b,i)=>{const y=30+i*34,pb=PAIR[b];
+    g+=`<circle cx="30" cy="${y-12}" r="7" fill="#FBC02D" stroke="#a07c12"/><path d="M48 ${y-8} l10 -7 l10 7 l-4 11 h-12z" fill="#fff" stroke="#555" stroke-width="1.4"/>
+      <rect x="70" y="${y-6}" width="38" height="14" rx="3" fill="${col[b]}"/><text x="89" y="${y+5}" text-anchor="middle" font-family="Verdana" font-size="11" font-weight="bold" fill="#fff">${b}</text>
+      <line x1="110" y1="${y+1}" x2="120" y2="${y+1}" stroke="#555" stroke-dasharray="2 2"/>
+      <rect x="122" y="${y-6}" width="38" height="14" rx="3" fill="${col[pb]}"/><text x="141" y="${y+5}" text-anchor="middle" font-family="Verdana" font-size="11" font-weight="bold" fill="#fff">${pb}</text>
+      <path d="M172 ${y-8} l10 -7 l10 7 l-4 11 h-12z" fill="#fff" stroke="#555" stroke-width="1.4"/><circle cx="200" cy="${y-12}" r="7" fill="#FBC02D" stroke="#a07c12"/>`;
+    g+=`<line x1="30" y1="${y-5}" x2="30" y2="${y+15}" stroke="#555" stroke-width="2"/><line x1="200" y1="${y-5}" x2="200" y2="${y+15}" stroke="#555" stroke-width="2"/><line x1="37" y1="${y-12}" x2="48" y2="${y-4}" stroke="#555" stroke-width="1.6"/><line x1="193" y1="${y-12}" x2="182" y2="${y-4}" stroke="#555" stroke-width="1.6"/><line x1="66" y1="${y}" x2="70" y2="${y}" stroke="#555" stroke-width="1.6"/><line x1="160" y1="${y}" x2="166" y2="${y}" stroke="#555" stroke-width="1.6"/>`;});
+  if(Math.random()<.5){const i=ii(0,3),b=bases[i],y=30+i*34;
+    g=g.replace(new RegExp(`(<rect x="122" y="${y-6}"[^>]*fill=")[^"]*(".*?<text x="141" y="${y+5}"[^>]*>)${PAIR[b]}<`),`$1#9aa4ad$2?<`);
+    return iq("dna",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="DNA structure"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}</svg>`,`Which base belongs in the space marked “?” (opposite ${b})?`,PAIR[b],["A","T","C","G"].filter(x=>x!==PAIR[b]),
+      `Complementary base pairing: <b>A–T</b> (2 hydrogen bonds) and <b>C–G</b> (3 hydrogen bonds). So ${b} pairs with <b>${PAIR[b]}</b>.`);}
+  const P={phos:["Phosphate group",[200,52],[214,166],"Phosphate groups alternate with sugars to form the sugar–phosphate backbone."],sugar:["Deoxyribose sugar",[58,30],[16,166],"The five-carbon sugar (deoxyribose) – the base is attached to it."],
+    base:["Nitrogenous base",[89,133],[118,166],"The bases (A, T, C, G) form the 'rungs' – their sequence carries the genetic code."],hb:["Hydrogen bonds",[115,65],[210,12],"Weak hydrogen bonds join complementary bases, holding the two strands together."]};
+  const k=ipick(Object.keys(P)),[nm,T,LB,why]=P[k];
+  return iq("dna",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="DNA structure"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}${qArrow(T,LB)}</svg>`,"Which part of the DNA molecule is labelled?",nm,Object.values(P).map(x=>x[0]),why+" A nucleotide = phosphate + deoxyribose + base.");};
+function randTree(leaves){ if(leaves.length===1) return leaves[0]; const k=ii(1,leaves.length-1); return [randTree(leaves.slice(0,k)),randTree(leaves.slice(k))]; }
+IMG_GEN.clado=()=>{const L=ishuf(["A","B","C","D","E"]),tree=randTree(L);
+  const sisters=[];(function walk(t){ if(typeof t==="string")return; const [a,b]=t; if(typeof a==="string"&&typeof b==="string"){sisters.push([a,b]);} walk(a);walk(b); })(tree);
+  const pr=ipick(sisters), X=pr[Math.random()<.5?0:1], Y=pr[0]===X?pr[1]:pr[0];
+  /* draw: leaves on the right, root on the left */
+  const order=[];(function lv(t){ if(typeof t==="string") order.push(t); else {lv(t[0]);lv(t[1]);} })(tree);
+  const ys={}; order.forEach((l,i)=>ys[l]=24+i*30); let g=""; const depthOf=t=>typeof t==="string"?0:1+Math.max(depthOf(t[0]),depthOf(t[1])), D=depthOf(tree);
+  function draw(t,x0){ if(typeof t==="string"){ g+=`<line x1="${x0}" y1="${ys[t]}" x2="190" y2="${ys[t]}" stroke="#333" stroke-width="2"/><text x="196" y="${ys[t]+4}" font-family="Verdana" font-size="12" font-weight="bold">${t}</text>`; return ys[t]; }
+    const x1=x0+(170-20)/(D+0.5)*0.9, ya=draw(t[0],x1), yb=draw(t[1],x1); g+=`<line x1="${x1}" y1="${ya}" x2="${x1}" y2="${yb}" stroke="#333" stroke-width="2"/><line x1="${x0}" y1="${(ya+yb)/2}" x2="${x1}" y2="${(ya+yb)/2}" stroke="#333" stroke-width="2"/><circle cx="${x1}" cy="${(ya+yb)/2}" r="2.5" fill="#333"/>`; return (ya+yb)/2; }
+  draw(tree,16);
+  return iq("clado",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="cladogram"><rect width="230" height="175" rx="10" fill="#fff"/>${g}<text x="16" y="168" font-family="Verdana" font-size="9" fill="#5a5f66">◀ older (common ancestor)</text></svg>`,`According to this cladogram, which species is most closely related to species ${X}?`,`Species ${Y}`,L.filter(l=>l!==X&&l!==Y).map(l=>`Species ${l}`),
+    `${X} and ${Y} branch from the <b>same node</b> – they share the most recent common ancestor, so they are the most closely related. Trace back from the tips: the sooner two lines meet, the closer the relationship.`);};
+const IMG_KEYS=Object.keys(IMG_CATS);
+function imgQuestion(cat){ return IMG_GEN[cat&&cat!=="all"?cat:ipick(IMG_KEYS)](); }
+
+/* ===================== BIO IMAGE ID – screens ===================== */
+const imgStats=()=>store.get("img_bio",{});
+function imgPick(){
+  S={view:"imgpick",mod:"bio"}; const st=imgStats(), cols=["blue","pink","yellow","mint"];
+  const pc=k=>{const r=st[k];return r&&r.n?Math.round(r.c/r.n*100)+"%":"new";};
+  const tot=IMG_KEYS.reduce((a,k)=>{const r=st[k]||{c:0,n:0};a.c+=r.c;a.n+=r.n;return a;},{c:0,n:0});
+  draw(`${status("INTRO BIO")}${titleRow("Image ID","Introductory Biology")}
+     ${guideSay(`<div class="serif" style="font-size:17px;font-weight:700">What am I looking at?</div><div class="hint" style="color:#444;margin-top:5px;font-size:12px">Identify cells, stains, colonies, plates and dividing cells from pictures. Every picture is drawn fresh, so you never get the same one twice. 10 per round.</div>`)}`,
+    `${chiprow([["BACK","menu"]],"menu","")}
+     <div class="tlist"><button class="pb mint" data-act="imgcat" data-arg="all"><span style="font-weight:700">Everything (mixed)</span><small>${tot.n?Math.round(tot.c/tot.n*100)+"%":"new"}</small></button>
+       ${IMG_KEYS.map((k,i)=>`<button class="pb ${cols[i%4]}" data-act="imgcat" data-arg="${k}"><span>${IMG_CATS[k][0]}</span><small>${pc(k)}</small></button>`).join("")}</div>`);
+}
+function imgStart(cat){
+  const items=[]; let last="";
+  for(let i=0;i<10;i++){ let q; let tries=0; do{ q=imgQuestion(cat); }while(q.opts.join("|")===last&&++tries<5); last=q.opts.join("|"); items.push(q); }
+  S={view:"img",mod:"bio",cat,items,i:0,picked:null,res:[]}; img();
+}
+function img(){
+  S.view="img"; const q=S.items[S.i], n=S.items.length, done=S.picked!==null, ok=done&&S.picked===q.ans;
+  const strip=progStrip(j=>j===S.i?"c":j<S.res.length?(S.res[j]?"ok":"no"):"",n);
+  draw(`${status("IMAGE ID")}
+     <div style="padding:14px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:10px">
+       <span class="serif" style="font-size:17px;font-weight:700">Picture ${S.i+1} <span style="font-weight:400;color:#5a5f66">of ${n}</span></span>
+       <span style="font-size:10px;color:#5a5f66;text-align:right">${IMG_CATS[q.cat][0]}</span></div>
+     ${strip}
+     <div class="imgwrap"><div class="bubble imgbubble">
+       <p class="imgq">${done?`<b style="color:${ok?"#2E7D32":"#D32F2F"}">${ok?"✓ CORRECT":"✗ NOT QUITE"}</b> · `:""}${q.q}</p>
+       <div class="imgbox">${q.svg}</div>
+       ${done?`<div class="imgexp">${q.e}</div>`:""}
+     </div></div>`,
+    `${chiprow([["QUIT","quitask","r"],[S.i===n-1?"FINISH":"NEXT ▶","imgnext","g",!done]],"",done?"imgnext":"")}
+     <div class="answers">${q.opts.map((o,j)=>{const fs=q.opts.some(x=>x.length>34)?13:15;
+        if(!done) return `<button class="pb ${COLS[j]}" style="font-size:${fs}px" data-act="imgpk" data-arg="${j}"><span class="key"><b>${"ABCD"[j]}</b></span><span>${o}</span></button>`;
+        const c=j===q.ans?"mint":j===S.picked?"pink":"grey";
+        return `<div class="pb ${c}" style="font-size:${fs}px"><span class="key"><b>${j===q.ans?"✓":j===S.picked?"✗":"ABCD"[j]}</b></span><span>${o}</span></div>`;}).join("")}</div>`);
+}
+function imgResults(){
+  S.view="imgres"; const n=S.items.length, sc=S.res.filter(Boolean).length, pct=Math.round(sc/n*100), by={};
+  S.items.forEach((q,i)=>{by[q.cat]=by[q.cat]||{c:0,n:0};by[q.cat].n++;if(S.res[i])by[q.cat].c++;});
+  draw(scoreTop(sc,n,pct,"Image ID · "+(S.cat==="all"?"mixed":IMG_CATS[S.cat][0])),
+    `${chiprow([["AGAIN","imgagain","g"],["CATEGORIES","imgmode"],["MENU","menu"]],"","")}
+     <p class="hint" style="margin:6px 20px 0;font-weight:bold">This round by category</p>
+     <div class="bars">${IMG_KEYS.filter(k=>by[k]).map(k=>barRow(IMG_CATS[k][0],by[k].c,by[k].n)).join("")}</div>`);
+  animateResults(sc,pct);
+}
+const IMG_ACT={
+  imgmode(){ S.mod="bio"; imgPick(); },
+  imgcat(k){ imgStart(k); },
+  imgagain(){ imgStart(S.cat||"all"); },
+  imgpk(j){ if(S.view!=="img"||S.picked!==null)return; const q=S.items[S.i]; S.picked=+j; const ok=S.picked===q.ans; S.res.push(ok);
+    const st=imgStats(), r=st[q.cat]||{c:0,n:0}; r.n++; if(ok)r.c++; st[q.cat]=r; store.set("img_bio",st); store.set("last_bio",Date.now()); logActivity("bio",1);
+    ok?SFX.good():SFX.bad(); img(); },
+  imgnext(){ if(S.picked===null)return; if(S.i<S.items.length-1){S.i++;S.picked=null;img();} else imgResults(); }
+};
+
+/* ===================== FLASHCARDS ===================== */
+const MATHS_FC=[], MATHS_FC_T=[]; const mCards=(t,cs)=>cs.forEach(c=>{MATHS_FC.push(c);MATHS_FC_T.push(t);});
+mCards("m1",[
+  ["Equation with fractions","Multiply <b>every</b> term (both sides) by a common multiple of the denominators, then collect the x terms."],
+  ["Cross-multiplying",`${FR("a","b")} = ${FR("c","d")} → a × d = b × c. Then multiply out the brackets and isolate x.`],
+  ["Equation of a straight line","y = mx + c &nbsp;or&nbsp; y − y<sub>1</sub> = m(x − x<sub>1</sub>)"],
+  ["Slope from two points","m = (y<sub>2</sub> − y<sub>1</sub>) ÷ (x<sub>2</sub> − x<sub>1</sub>) – use the first and last points in the table."],
+  ["Slope = gradient = …","…average rate of change. A positive slope rises left to right; a negative slope falls."],
+  ["c in y = mx + c","The y-intercept – where the line crosses the y-axis (x = 0)."],
+  ["Slope-intercept method","Rearrange Ax + By + C = 0 into y = mx + c, then read off m and c (e.g. 7x − 3y − 15 = 0 → y = 7x/3 − 5)."],
+  ["Which variable on the x-axis?","The independent variable – the one on the right-hand side of the model (in L = aW + b, W goes across)."],
+  ["Graph doesn't start at the origin","Show a break (zig-zag) in the axis so the scale still makes sense."],
+  ["Finding the model L = aW + b","a = gradient; then L − L<sub>1</sub> = a(W − W<sub>1</sub>) with one point from the table. Use the question's own letters."],
+  ["Using the model to predict","Substitute the given value for the independent variable and give the answer with units."],
+  ["Plotting in the exam","Pencil only, straight edge, labelled axes with units, one sheet of graph paper per graph."]]);
+mCards("m2",[
+  ["Quadratic function","f(x) = ax<sup>2</sup> + bx + c (a ≠ 0) – its graph is a parabola."],
+  ["Shape of a parabola","a > 0: ∪ shape, turning point is a <b>minimum</b>. a < 0: ∩ shape, turning point is a <b>maximum</b>."],
+  ["y-intercept of a quadratic","Let x = 0 → y = c, so the point (0, c)."],
+  ["Roots of a quadratic","Let y = 0 and solve – where the graph crosses the x-axis."],
+  ["Quadratic roots formula","x = [−b ± √(b<sup>2</sup> − 4ac)] ÷ 2a"],
+  ["Discriminant b<sup>2</sup> − 4ac",">0: two roots · =0: one (repeated) root · <0: no real roots."],
+  ["Turning point (vertex)","x = −b ÷ 2a, then y = f(−b ÷ 2a)."],
+  ["Table of values tip","One row per term (−2x<sup>2</sup>, +2x, +3), then add each column. Watch: −2(−2)<sup>2</sup> = −8."],
+  ["\"Using only algebraic means\"","Calculate the points (let x = 0, let y = 0, x = −b/2a) – don't read them off the graph."],
+  ["Same height twice","A thrown object passes a height on the way up (ascent) and on the way down (descent) – the two roots."],
+  ["\"At rest\" / maximum height","The turning point of h(t): t = −b ÷ 2a, then substitute for the height."],
+  ["\"When does it hit the ground?\"","Let h = 0 and solve; reject the negative time."],
+  ["Minimum cost","For a ∪-shaped cost model the turning point gives the production level with the lowest cost."],
+  ["Cost in €'00s","Multiply the answer by 100 to get euro (C = 44 → €4,400)."]]);
+mCards("m3",[
+  ["a<sup>m</sup> × a<sup>n</sup>","a<sup>m+n</sup>"],["a<sup>m</sup> ÷ a<sup>n</sup>","a<sup>m−n</sup>"],["(a<sup>m</sup>)<sup>n</sup>","a<sup>mn</sup> – and the number in the bracket is raised to n too: (3e<sup>−5x</sup>)<sup>3</sup> = 27e<sup>−15x</sup>."],
+  ["a<sup>0</sup>","1"],["a<sup>−n</sup>","1 ÷ a<sup>n</sup>"],["<sup>n</sup>√(a<sup>m</sup>)","a<sup>m/n</sup> (so √a = a<sup>1/2</sup>)"],
+  ["Log form ↔ index form","y = b<sup>x</sup> ⇔ x = log<sub>b</sub> y. E.g. log(x − 2) = 2 ⇔ x − 2 = 10<sup>2</sup>."],
+  ["log(AB)","log A + log B"],["log(A ÷ B)","log A − log B"],["log(A<sup>n</sup>)","n log A – brings the power down."],
+  ["log 10 · ln e · log 1","1 · 1 · 0"],
+  ["Solving b<sup>f(x)</sup> = N","Take logs of both sides: f(x) log b = log N, so f(x) = log N ÷ log b."],
+  ["Solving A e<sup>kt</sup> = B","Divide: e<sup>kt</sup> = B ÷ A; take ln: kt = ln(B ÷ A); divide by k."],
+  ["ln and e","Inverse functions: ln(e<sup>x</sup>) = x and e<sup>ln x</sup> = x."],
+  ["Exponential decay vs growth","e<sup>−kt</sup>: falls quickly then levels off (never reaches 0). e<sup>kt</sup>: rises faster and faster."],
+  ["Graph of an exponential model","Smooth curve through the plotted points (not straight lines), axes labelled with units, in pencil."],
+  ["4 s.f. vs 4 d.p.","4 significant figures: −0.1144. 4 decimal places: 1.6594. Read the question!"]]);
+mCards("m4",[
+  ["Labelling a triangle","Side a is opposite angle A, side b opposite B, side c opposite C."],
+  ["Sine rule",`${FR("a","sin A")} = ${FR("b","sin B")} = ${FR("c","sin C")}`],
+  ["Cosine rule (side)","a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A"],
+  ["Cosine rule (angle)","cos A = (b<sup>2</sup> + c<sup>2</sup> − a<sup>2</sup>) ÷ 2bc"],
+  ["Which rule?","Two sides + the angle between them, or three sides → cosine rule. A side and its opposite angle known → sine rule."],
+  ["Angles in a triangle","Add up to 180° – use this for the last angle."],
+  ["Sine rule trap","sin<sup>−1</sup> only gives an acute angle. The largest angle faces the longest side – find smaller angles with the sine rule."],
+  ["\"Solve the triangle\"","Find every unknown side and angle."],
+  ["Period of A sin(ωt)","T = 2π ÷ ω. E.g. 200 sin(50πt): T = 2π ÷ 50π = 0.04 s."],
+  ["Range of A sin(ωt)","[−A, A] – the amplitude is A."],
+  ["n full cycles","Take n × period (4 cycles of T = 0.04 s → 0.16 s)."],
+  ["Key points of a sine wave","t = 0: 0 · T/4: max · T/2: 0 · 3T/4: min · T: 0"],
+  ["Calculator mode","Radians when the angle contains π (sin(50πt)); degrees for triangles."],
+  ["Solving A sin(ωt) = v","sin(ωt) = v ÷ A → ωt = sin<sup>−1</sup>(v ÷ A) in radians → t = that ÷ ω."],
+  ["Radians ↔ degrees","π rad = 180°, so π/2 = 90°, 2π = 360°."]]);
+
 const SELF=(text,marks)=>()=>({text,marks,type:"self",sol:"Placeholder model answer – the real one will come from your lecture notes.",scheme:Array.from({length:marks},(_,i)=>`Placeholder marking point ${i+1}`)});
 const SUBS=[["sodium chloride","NaCl",58.44],["water","H<sub>2</sub>O",18.02],["sodium hydroxide","NaOH",40.00],["calcium carbonate","CaCO<sub>3</sub>",100.09],["glucose","C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>",180.16]];
 const WB={
  chem:{topics:CHEM_TOPICS,items:CHEM_ITEMS,paper:chemPaper},
- maths:{topics:{m1:"Algebra",m2:"Differentiation",m3:"Percentages"},items:[
-  {id:"ma-lin",t:"m1",gen:()=>{const a=rint(2,9),x=rint(1,12),b=rint(1,20),c=a*x+b;
-    return {text:`Solve for x:&nbsp; ${a}x + ${b} = ${c}`,marks:3,type:"num",answer:x,unit:"",
-      sol:`${a}x = ${c} − ${b} = ${c-b} → x = ${c-b} ÷ ${a} = <b>${x}</b>`,scheme:[`1 mark: subtract ${b} from both sides`,`1 mark: divide by ${a}`,"1 mark: correct answer"]};}},
-  {id:"ma-brk",t:"m1",gen:()=>{const a=rint(2,6),b=rint(1,9),x=rint(1,10),c=a*(x+b);
-    return {text:`Solve for x:&nbsp; ${a}(x + ${b}) = ${c}`,marks:3,type:"num",answer:x,unit:"",
-      sol:`x + ${b} = ${c} ÷ ${a} = ${x+b} → x = <b>${x}</b>`,scheme:[`1 mark: divide both sides by ${a} (or expand)`,`1 mark: subtract ${b}`,"1 mark: correct answer"]};}},
-  {id:"ma-alg-self",t:"m1",gen:()=>{const a=rint(1,9),b=rint(1,9);return auto({text:`Expand and simplify (x + ${a})(x + ${b}). <span class="ph">PLACEHOLDER</span>`,marks:4,
-    sol:`(x + ${a})(x + ${b}) = x<sup>2</sup> + ${b}x + ${a}x + ${a*b} = <b>x<sup>2</sup> + ${a+b}x + ${a*b}</b>`,
-    parts:[aNums("Write it as x² + bx + c:",[{lab:"b (the x coefficient)",a:a+b,tol:0},{lab:"c (the number term)",a:a*b,tol:0}],{w:3}),aPick("Which method did you use?","Multiply every term in the first bracket by every term in the second",["Add the numbers in the brackets","Multiply only the first terms and the last terms","Square each bracket"])]});}},
-  {id:"ma-pow",t:"m2",gen:()=>{const a=rint(1,6),n=rint(2,4),b=rint(1,4),d=a*n*Math.pow(b,n-1);
-    return {text:`Given f(x) = ${a===1?"":a}x<sup>${n}</sup>, find f′(${b}).`,marks:3,type:"num",answer:d,unit:"",
-      sol:`f′(x) = ${a*n}x<sup>${n-1}</sup> → f′(${b}) = ${a*n} × ${b}<sup>${n-1}</sup> = <b>${d}</b>`,scheme:["1 mark: power rule","1 mark: correct f′(x)","1 mark: correct value"]};}},
-  {id:"ma-quad",t:"m2",gen:()=>{const a=rint(1,5),b=rint(1,9),c=rint(1,9),x=rint(1,5),d=2*a*x+b;
-    return {text:`Given f(x) = ${a===1?"":a}x<sup>2</sup> + ${b}x + ${c}, find f′(${x}).`,marks:3,type:"num",answer:d,unit:"",
-      sol:`f′(x) = ${2*a}x + ${b} → f′(${x}) = ${2*a} × ${x} + ${b} = <b>${d}</b>`,scheme:["1 mark: differentiate each term","1 mark: correct f′(x)","1 mark: correct value"]};}},
-  {id:"ma-diff-self",t:"m2",gen:()=>{const p=rint(1,6),c=rint(1,20);return auto({text:`Find the turning point of y = x<sup>2</sup> − ${2*p}x + ${c}. <span class="ph">PLACEHOLDER</span>`,marks:3,
-    sol:`dy/dx = 2x − ${2*p} = 0 → x = ${p}; y = ${p*p} − ${2*p*p} + ${c} = <b>${c-p*p}</b>. Turning point (${p}, ${c-p*p}).`,
-    parts:[aPick("At a turning point…","dy/dx = 0",["y = 0","x = 0","dy/dx = 1"]),aNums("Coordinates of the turning point:",[{lab:"x",a:p,tol:0},{lab:"y",a:c-p*p,tol:0}],{w:2})]});}},
-  {id:"ma-pct",t:"m3",gen:()=>{const p=pickOne([5,10,12.5,15,20,25,40,75]),y=rint(4,80)*10,r=p/100*y;
-    return {text:`Calculate ${p}% of ${y}.`,marks:2,type:"num",answer:r,unit:"",
-      sol:`${p} ÷ 100 × ${y} = <b>${sf(r,4)}</b>`,scheme:["1 mark: correct method","1 mark: correct answer"]};}},
-  {id:"ma-pct-self",t:"m3",gen:()=>{const a=rint(1,5),b=rint(1,5),u=rint(2,40)*5,N=u*(a+b);return auto({text:`Share €${N} in the ratio ${a} : ${b}. <span class="ph">PLACEHOLDER</span>`,marks:3,
-    sol:`${a} + ${b} = ${a+b} parts; one part = ${N} ÷ ${a+b} = €${u}. Shares: <b>€${a*u}</b> and <b>€${b*u}</b>.`,
-    parts:[aNums("How much is one part worth?",[{lab:"One part (€)",a:u,tol:0}]),aNums("The two shares:",[{lab:`Share for ${a} parts (€)`,a:a*u,tol:0},{lab:`Share for ${b} parts (€)`,a:b*u,tol:0}],{w:2})]});}}
- ]},
+ maths:{topics:MATHS_TOPICS,items:MATHS_ITEMS,paper:mathsPaper,rubric:MATHS_RUBRIC},
  phys:{topics:PHYS_TOPICS,items:PHYS_ITEMS,paper:physPaper,rubric:PHYS_RUBRIC}
 };
 const makeStep=it=>({...it.gen(),id:it.id,t:it.t,l:it.l});
@@ -3217,15 +4048,7 @@ const FC={
   ["Gram stain","Gram-positive: thick peptidoglycan wall, stains purple. Gram-negative: stains pink."]
  ],
  chem:CHEM_FC,
- maths:[
-  ["Power rule","d/dx (ax<sup>n</sup>) = anx<sup>n−1</sup>"],
-  ["Derivative of a constant","0"],
-  ["d/dx (ax<sup>2</sup> + bx + c)","2ax + b"],
-  ["p% of y","(p ÷ 100) × y"],
-  ["Solving a linear equation","Do the same operation to both sides until x is on its own."],
-  ["Placeholder term","Placeholder definition – real cards come from your lecture slides.",1],
-  ["Placeholder term 2","Placeholder definition – real cards come from your lecture slides.",1]
- ],
+ maths:MATHS_FC,
  phys:PHYS_FC
 };
 
@@ -3722,6 +4545,7 @@ function sourcesOf(k){
   if(k==="bio") return [ "1 example MCQ paper", `${BANK.length} questions`, `${FC.bio.length} flashcards`, `${IMG_KEYS.length} picture types` ];
   if(k==="chem") return [ "5 past papers (2021–25)", "10 slide decks", "59 handout pages", "formula sheet", `${CHEM_ITEMS.length} question types`, `${FC.chem.length} flashcards` ];
   if(k==="phys") return [ "4 past papers (2022–25)", "20 slide decks", "249 slides", "exam data sheet", `${PHYS_ITEMS.length} question types`, `${FC.phys.length} flashcards` ];
+  if(k==="maths") return [ "3 past papers + solutions (2023–25)", "3 exam-prep handouts", "2 exam-type question sets", `${MATHS_ITEMS.length} question types`, `${FC.maths.length} flashcards` ];
   return [ "no papers or slides loaded yet" ];
 }
 const srcBox=k=>`<div class="srcbox" aria-label="Built from"><b>${MODS[k].ready?"BUILT FROM":"PLACEHOLDER"}</b>${sourcesOf(k).map(x=>`<span>${x}</span>`).join("")}</div>`;
@@ -3776,335 +4600,6 @@ function topicAcc(m){
 }
 const lec=q=>q.l?`<div class="lec">See: ${q.l}</div>`:`<div class="lec tbc">Lecture link will be added once the slides are uploaded.</div>`;
 
-/* ===================== BIO IMAGE ID – identify microbes, colonies & cells from pictures =====================
-   Every picture is drawn fresh (original SVG, randomised each time), so no two questions look the same.
-   Categories follow the Intro Biology topics: cell structure, microbial growth & culture, lab techniques, cell division. */
-const IMG_CATS={shape:["Cell shapes","S"],arr:["Cell arrangements","S"],gram:["Gram stains","L"],form:["Colony form","M"],margin:["Colony margin","M"],
-  elev:["Colony elevation","M"],plate:["Plating methods","L"],curve:["Growth curve phases","M"],struct:["Bacterial cell structures","S"],spore:["Endospores","M"],mitosis:["Stages of mitosis","D"]};
-const ir=(a,b)=>a+Math.random()*(b-a), ii=(a,b)=>Math.floor(ir(a,b+1)), ipick=a=>a[Math.floor(Math.random()*a.length)];
-const ishuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-let IMG_UID=0; const uid=()=>"i"+(++IMG_UID)+Math.floor(Math.random()*1e6);
-const f1=x=>x.toFixed(1);
-/* options: correct + up to 3 others, shuffled */
-const iq=(cat,svg,q,right,wrongs,e)=>{const opts=ishuf([right,...ishuf(wrongs.filter(w=>w!==right)).slice(0,3)]);return {cat,t:IMG_CATS[cat][1],svg,q,opts,ans:opts.indexOf(right),e};};
-/* ---------- drawing helpers ---------- */
-const GP="#4a2a7e", GPs="#2f1a52", GN="#d24a7c", GNs="#9a2a55";
-function field(inner,o={}){const id=uid();
-  return `<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="${o.label||"microscope field"}"><defs><clipPath id="c${id}"><circle cx="100" cy="100" r="92"/></clipPath>
-   <radialGradient id="g${id}" cx=".45" cy=".42" r=".7"><stop offset="0" stop-color="${o.bg1||"#fbf6ea"}"/><stop offset="1" stop-color="${o.bg2||"#e9dcc0"}"/></radialGradient></defs>
-   <circle cx="100" cy="100" r="99" fill="#1f2226"/><g clip-path="url(#c${id})"><circle cx="100" cy="100" r="92" fill="url(#g${id})"/>${inner}</g>
-   <circle cx="100" cy="100" r="92" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="3"/></svg>`;}
-function spots(n,minD,R=78,tries=900){const p=[];for(let t=0;t<tries&&p.length<n;t++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*R,x=100+r*Math.cos(a),y=100+r*Math.sin(a);if(p.every(q=>Math.hypot(q[0]-x,q[1]-y)>minD))p.push([x,y]);}return p;}
-const coccus=(x,y,c,s,r=5.2)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${c}" stroke="${s}" stroke-width=".8"/>`;
-const rod=(x,y,a,c,s,L=20,W=7)=>`<rect x="${-L/2}" y="${-W/2}" width="${L}" height="${W}" rx="${W/2}" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})" fill="${c}" stroke="${s}" stroke-width=".8"/>`;
-const vibrio=(x,y,a,c)=>`<path d="M-8 3 Q0 -7 8 3" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
-const spirillum=(x,y,a,c)=>`<path d="M-21 0 Q-17.5 -7 -14 0 T-7 0 T0 0 T7 0 T14 0 T21 0" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`;
-function chain(x,y,a,k,d){const out=[],rad=a*Math.PI/180;let cx=x-(k-1)/2*d*Math.cos(rad),cy=y-(k-1)/2*d*Math.sin(rad),ang=rad;
-  for(let i=0;i<k;i++){out.push([cx,cy,ang*180/Math.PI]);ang+=ir(-.22,.22);cx+=d*Math.cos(ang);cy+=d*Math.sin(ang);}return out;}
-function cluster(x,y,k){const p=[[x,y]];for(let t=0;t<400&&p.length<k;t++){const b=ipick(p),a=Math.random()*Math.PI*2,nx=b[0]+10.2*Math.cos(a),ny=b[1]+10.2*Math.sin(a);if(p.every(q=>Math.hypot(q[0]-nx,q[1]-ny)>9.6))p.push([nx,ny]);}return p;}
-/* arrangement scene */
-function arrangement(kind,c,s){let g="";
-  if(kind==="single-cocci") spots(ii(12,16),16).forEach(([x,y])=>g+=coccus(x,y,c,s));
-  if(kind==="diplo") spots(ii(8,11),26).forEach(([x,y])=>{const a=Math.random()*Math.PI;g+=coccus(x-5.2*Math.cos(a),y-5.2*Math.sin(a),c,s)+coccus(x+5.2*Math.cos(a),y+5.2*Math.sin(a),c,s);});
-  if(kind==="strepto") spots(ii(4,6),44,62).forEach(([x,y])=>chain(x,y,ir(0,180),ii(5,8),10.2).forEach(([a,b])=>g+=coccus(a,b,c,s)));
-  if(kind==="staph") spots(ii(4,5),48,58).forEach(([x,y])=>cluster(x,y,ii(8,13)).forEach(([a,b])=>g+=coccus(a,b,c,s)));
-  if(kind==="tetrad") spots(ii(7,9),30).forEach(([x,y])=>{const a=Math.random()*Math.PI/2;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([u,v])=>{const dx=5.2*(u*Math.cos(a)-v*Math.sin(a)),dy=5.2*(u*Math.sin(a)+v*Math.cos(a));g+=coccus(x+dx,y+dy,c,s);});});
-  if(kind==="bacilli") spots(ii(12,15),20).forEach(([x,y])=>g+=rod(x,y,ir(0,180),c,s));
-  if(kind==="streptobacilli") spots(ii(3,5),50,58).forEach(([x,y])=>chain(x,y,ir(0,180),ii(3,5),20.5).forEach(([a,b,an])=>g+=rod(a,b,an,c,s)));
-  if(kind==="vibrio") spots(ii(12,15),20).forEach(([x,y])=>g+=vibrio(x,y,ir(0,360),c));
-  if(kind==="spirillum") spots(ii(8,10),30).forEach(([x,y])=>g+=spirillum(x,y,ir(0,180),c));
-  return g;}
-/* smooth closed path through polar radius function */
-function polar(rf,cx=100,cy=100,N=180){let d="";for(let i=0;i<=N;i++){const t=i/N*Math.PI*2,r=rf(t);d+=(i?"L":"M")+f1(cx+r*Math.cos(t))+" "+f1(cy+r*Math.sin(t));}return d+"Z";}
-function agar(inner,o={}){const id=uid();
-  return `<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="${o.label||"colony on agar"}"><defs><radialGradient id="a${id}" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#f4e6b4"/><stop offset="1" stop-color="#dcc684"/></radialGradient>
-   <radialGradient id="k${id}" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#e8dcbc"/></radialGradient></defs>
-   <rect width="200" height="200" rx="10" fill="url(#a${id})"/>${inner.replace(/COL/g,`url(#k${id})`)}</svg>`;}
-const CEDGE="#a8915a";
-/* ---------- generators ---------- */
-const SHAPES={cocci:["Cocci","single-cocci","Cocci are spherical (round) cells."],bacilli:["Bacilli","bacilli","Bacilli are rod-shaped cells with rounded ends."],
-  vibrio:["Vibrios","vibrio","Vibrios are curved, comma-shaped rods (e.g. <i>Vibrio cholerae</i>)."],spirillum:["Spirilla","spirillum","Spirilla are rigid, spiral (corkscrew) shaped cells."]};
-const ARR={diplo:["Diplococci","Cocci in pairs – the cell divides once and the two cells stay together (e.g. <i>Neisseria</i>)."],
-  strepto:["Streptococci","Cocci in chains – cells divide in one plane and stay attached in a line (e.g. <i>Streptococcus</i>)."],
-  staph:["Staphylococci","Cocci in grape-like clusters – cells divide in random planes (e.g. <i>Staphylococcus aureus</i>)."],
-  tetrad:["Tetrads","Cocci in groups of four – cells divide in two planes."],
-  streptobacilli:["Streptobacilli","Rods joined end to end in chains."],bacilli:["Single bacilli","Rods lying separately, not joined together."]};
-const GRAM_WHY={pos:"<b>Purple = Gram-positive.</b> The thick peptidoglycan cell wall holds on to the crystal violet–iodine complex, so the alcohol decolouriser can't wash it out.",
-  neg:"<b>Pink/red = Gram-negative.</b> The thin peptidoglycan layer (with an outer membrane) loses the crystal violet when alcohol is added, so the cells take up the pink safranin counterstain."};
-const IMG_GEN={
-  shape(){const k=ipick(Object.keys(SHAPES)),[nm,kind,why]=SHAPES[k],c=Math.random()<.5;
-    return iq("shape",field(arrangement(kind,c?GP:GN,c?GPs:GNs)),"What shape are these bacterial cells?",nm,Object.values(SHAPES).map(s=>s[0]),why+" Bacteria are grouped by shape: cocci (spheres), bacilli (rods), vibrios (commas) and spirilla (spirals).");},
-  arr(){const k=ipick(Object.keys(ARR)),c=Math.random()<.5;
-    return iq("arr",field(arrangement(k,c?GP:GN,c?GPs:GNs)),"How are these cells arranged?",ARR[k][0],Object.keys(ARR).map(x=>ARR[x][0]),ARR[k][1]);},
-  gram(){const combos=[["staph","cocci in clusters"],["strepto","cocci in chains"],["diplo","diplococci"],["bacilli","bacilli"]],[kind,desc]=ipick(combos),pos=Math.random()<.5;
-    const right=`Gram-${pos?"positive":"negative"} ${desc}`, w=[`Gram-${pos?"negative":"positive"} ${desc}`,...combos.filter(x=>x[1]!==desc).map(x=>`Gram-${pos?"positive":"negative"} ${x[1]}`)];
-    return iq("gram",field(arrangement(kind,pos?GP:GN,pos?GPs:GNs)),"Describe this Gram stain.",right,[w[0],...ishuf(w.slice(1)).slice(0,2)],
-      (pos?GRAM_WHY.pos:GRAM_WHY.neg)+` Then describe shape and arrangement: these are ${desc}.<br>Steps: crystal violet → iodine (mordant) → alcohol (decolourise) → safranin (counterstain).`);},
-  form(){const F={circular:"Circular",irregular:"Irregular",filamentous:"Filamentous",rhizoid:"Rhizoid",punctiform:"Punctiform"},k=ipick(Object.keys(F));let g="";
-    if(k==="circular") g=`<circle cx="100" cy="100" r="${ir(52,62)}" fill="COL" stroke="${CEDGE}" stroke-width="1.6"/>`;
-    if(k==="irregular"){const ph=[0,1,2,3].map(()=>Math.random()*6.3),am=[ir(6,10),ir(5,9),ir(3,6),ir(2,4)];g=`<path d="${polar(t=>56+am[0]*Math.sin(2*t+ph[0])+am[1]*Math.sin(3*t+ph[1])+am[2]*Math.sin(5*t+ph[2])+am[3]*Math.sin(7*t+ph[3]))}" fill="COL" stroke="${CEDGE}" stroke-width="1.6"/>`;}
-    if(k==="filamentous"){g=`<circle cx="100" cy="100" r="16" fill="COL" stroke="${CEDGE}"/>`;for(let i=0;i<44;i++){const a=i/44*6.283+ir(-.06,.06),L=ir(45,78);let x=100+15*Math.cos(a),y=100+15*Math.sin(a),d=`M${f1(x)} ${f1(y)}`,an=a;
-        for(let s=0;s<6;s++){an+=ir(-.35,.35);x+=L/6*Math.cos(an);y+=L/6*Math.sin(an);d+=` L${f1(x)} ${f1(y)}`;} g+=`<path d="${d}" fill="none" stroke="#efe6cc" stroke-width="1.1"/><path d="${d}" fill="none" stroke="${CEDGE}" stroke-width=".5" opacity=".7"/>`;}}
-    if(k==="rhizoid"){g=`<circle cx="100" cy="100" r="24" fill="COL" stroke="${CEDGE}"/>`;const br=(x,y,a,L,w,dep)=>{if(dep>3||L<6)return "";const ex=x+L*Math.cos(a),ey=y+L*Math.sin(a),mx=x+L/2*Math.cos(a+ir(-.3,.3)),my=y+L/2*Math.sin(a+ir(-.3,.3));
-        return `<path d="M${f1(x)} ${f1(y)} Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}" fill="none" stroke="#fbf6e6" stroke-width="${w}" stroke-linecap="round"/><path d="M${f1(x)} ${f1(y)} Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}" fill="none" stroke="${CEDGE}" stroke-width=".6" opacity=".6"/>`+br(ex,ey,a+ir(.2,.6),L*.62,w*.7,dep+1)+br(ex,ey,a-ir(.2,.6),L*.62,w*.7,dep+1);};
-      for(let i=0;i<9;i++){const a=i/9*6.283+ir(-.2,.2);g+=br(100+22*Math.cos(a),100+22*Math.sin(a),a,ir(24,32),5,0);}}
-    if(k==="punctiform") spots(ii(28,40),14,82).forEach(([x,y])=>g+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(ir(2,3.3))}" fill="COL" stroke="${CEDGE}" stroke-width=".8"/>`);
-    const why={circular:"A round colony with a smooth outline.",irregular:"An uneven, irregular outline – not round.",filamentous:"Thin, thread-like filaments spreading out from the centre (typical of moulds / Bacillus mycoides).",rhizoid:"Branching like roots spreading from the centre.",punctiform:"Tiny pinpoint colonies (under about 1 mm)."}[k];
-    return iq("form",agar(g),"Looking at it from above, what is the <b>form</b> of this colony?",F[k],Object.values(F),why+"<br>Colony <b>form</b> = the overall shape seen from above: circular, irregular, filamentous, rhizoid, punctiform.");},
-  margin(){const M={entire:"Entire",undulate:"Undulate",lobate:"Lobate",erose:"Erose",filiform:"Filamentous"},k=ipick(Object.keys(M));let g="";
-    if(k==="entire") g=`<circle cx="100" cy="100" r="62" fill="COL" stroke="${CEDGE}" stroke-width="1.8"/>`;
-    if(k==="undulate"){const n=ii(7,10),ph=Math.random()*6;g=`<path d="${polar(t=>60+4.5*Math.sin(n*t+ph))}" fill="COL" stroke="${CEDGE}" stroke-width="1.8"/>`;}
-    if(k==="lobate"){const n=ii(5,7),ph=Math.random()*6;g=`<path d="${polar(t=>48+16*Math.pow(.5+.5*Math.cos(n*t+ph),.55))}" fill="COL" stroke="${CEDGE}" stroke-width="1.8"/>`;}
-    if(k==="erose"){const n=ii(26,34);g=`<path d="${polar(t=>{const u=(t*n/(2*Math.PI))%1;return 59+5*(u<.5?u*2:2-u*2)+ir(-.8,.8);},100,100,n*8)}" fill="COL" stroke="${CEDGE}" stroke-width="1.4" stroke-linejoin="miter"/>`;}
-    if(k==="filiform"){g=`<circle cx="100" cy="100" r="54" fill="COL" stroke="${CEDGE}" stroke-width="1.4"/>`;for(let i=0;i<120;i++){const a=i/120*6.283+ir(-.02,.02),L=ir(6,16),a2=a+ir(-.25,.25);
-        g+=`<path d="M${f1(100+53*Math.cos(a))} ${f1(100+53*Math.sin(a))} L${f1(100+(53+L)*Math.cos(a2))} ${f1(100+(53+L)*Math.sin(a2))}" stroke="${CEDGE}" stroke-width=".7"/>`;}}
-    const why={entire:"A smooth, unbroken edge.",undulate:"A gently wavy edge.",lobate:"Deep rounded lobes around the edge.",erose:"An irregular, jagged (toothed) edge.",filiform:"Fine hair-like filaments sticking out from the edge."}[k];
-    return iq("margin",agar(g),"Look at the <b>edge (margin)</b> of this colony. What type is it?",M[k],Object.values(M),why+"<br>Colony <b>margin</b> = the shape of the edge: entire, undulate, lobate, erose, filamentous.");},
-  elev(){const E={flat:"Flat",raised:"Raised",convex:"Convex",umbonate:"Umbonate",crateriform:"Crateriform"},k=ipick(Object.keys(E)),L=35,R=185,B=118;
-    const prof={flat:`M${L} ${B} L${L+6} ${B-6} L${R-6} ${B-6} L${R} ${B}`,raised:`M${L} ${B} L${L+4} ${B-22} Q${L+6} ${B-24} ${L+12} ${B-24} L${R-12} ${B-24} Q${R-6} ${B-24} ${R-4} ${B-22} L${R} ${B}`,
-      convex:`M${L} ${B} Q${(L+R)/2} ${B-70} ${R} ${B}`,umbonate:`M${L} ${B} Q${L+30} ${B-26} ${(L+R)/2-18} ${B-30} Q${(L+R)/2-10} ${B-56} ${(L+R)/2} ${B-56} Q${(L+R)/2+10} ${B-56} ${(L+R)/2+18} ${B-30} Q${R-30} ${B-26} ${R} ${B}`,
-      crateriform:`M${L} ${B} Q${L+8} ${B-38} ${L+28} ${B-36} Q${(L+R)/2} ${B-6} ${R-28} ${B-36} Q${R-8} ${B-38} ${R} ${B}`}[k];
-    const id=uid();
-    const svg=`<svg viewBox="0 0 220 170" class="imgsvg" role="img" aria-label="colony seen from the side"><defs><linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#e4d6b0"/></linearGradient></defs>
-      <rect x="0" y="0" width="220" height="170" rx="10" fill="#eef3f7"/><rect x="8" y="${B}" width="204" height="40" rx="3" fill="#e2cd8a" stroke="#b79d55"/>
-      <text x="14" y="${B+26}" font-family="Verdana" font-size="11" fill="#7a6630">agar</text><path d="${prof}Z" fill="url(#s${id})" stroke="${CEDGE}" stroke-width="2"/>
-      <text x="110" y="20" text-anchor="middle" font-family="Verdana" font-size="11" fill="#5a5f66">side view (cut through the colony)</text></svg>`;
-    const why={flat:"Very thin, hardly any height.",raised:"Lifted above the agar with a flat top and steep sides.",convex:"Dome-shaped – a smooth curved top.",umbonate:"A dome with a raised knob (umbo) in the middle.",crateriform:"A raised rim with a sunken (crater-like) centre."}[k];
-    return iq("elev",svg,"What is the <b>elevation</b> of this colony (seen from the side)?",E[k],Object.values(E),why+"<br>Colony <b>elevation</b> = the side profile: flat, raised, convex, umbonate, crateriform.");},
-  plate(){const P={streak:"Streak plate",spread:"Spread plate",pour:"Pour plate",lawn:"Lawn"},k=ipick(Object.keys(P)),id=uid();let g="";
-    const col=(x,y,r)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="#fbf7ea" stroke="#b9a466" stroke-width=".7"/>`;
-    if(k==="spread") spots(ii(45,65),10,76).forEach(([x,y])=>g+=col(x,y,ir(2.6,3.8)));
-    if(k==="pour"){spots(ii(50,70),8,80).forEach(([x,y])=>{const sub=Math.random()<.65; g+=sub?`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(ir(1.4,2.6))}" ry="${f1(ir(.8,1.3))}" transform="rotate(${f1(ir(0,180))} ${f1(x)} ${f1(y)})" fill="#f3ead0" stroke="#c2ad6e" stroke-width=".6" opacity=".85"/>`:col(x,y,ir(2.5,4.5));});}
-    if(k==="lawn") g=`<circle cx="100" cy="100" r="80" fill="#f8f1da" opacity=".95"/><circle cx="100" cy="100" r="80" fill="url(#t${id})"/>`;
-    if(k==="streak"){const Q=[[100,100,-150,-30],[100,100,-30,90],[100,100,90,210]],rr=74;
-      /* quadrant 1: dense growth band; 2: merging; 3: separate colonies */
-      const zig=(a0,a1,n,rin,rout)=>{const pts=[];for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180,r=i%2?rin:rout;pts.push([100+r*Math.cos(a),100+r*Math.sin(a)]);}return pts;};
-      const p1=zig(-160,-60,7,22,74);g+=`<polyline points="${p1.map(p=>p.map(f1).join(",")).join(" ")}" fill="none" stroke="#f7efd5" stroke-width="9" stroke-linejoin="round" opacity=".95"/><polyline points="${p1.map(p=>p.map(f1).join(",")).join(" ")}" fill="none" stroke="#c9b479" stroke-width="1" opacity=".5"/>`;
-      const seg=(pts,step,rad,jit)=>{let s="";for(let i=0;i<pts.length-1;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1],L=Math.hypot(x1-x0,y1-y0);for(let d=0;d<L;d+=step){const u=d/L;s+=col(x0+(x1-x0)*u+ir(-jit,jit),y0+(y1-y0)*u+ir(-jit,jit),rad());}}return s;};
-      g+=seg(zig(-55,40,6,24,74),3.2,()=>ir(2.4,3.2),.8)+seg(zig(45,135,5,26,74),8,()=>ir(2.4,3.4),1.4)+seg(zig(140,195,3,30,72),15,()=>ir(2.8,3.8),2);}
-    const svg=`<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="agar plate seen from above"><defs><radialGradient id="p${id}" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#f3e3a6"/><stop offset="1" stop-color="#d9c07a"/></radialGradient>
-      <pattern id="t${id}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#d8c58e" opacity=".6"/><circle cx="5" cy="4.5" r=".6" fill="#e9dcae" opacity=".7"/></pattern></defs>
-      <circle cx="100" cy="100" r="96" fill="#dfe6ec" stroke="#9aa4ad" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="url(#p${id})" stroke="#b9a466"/>${g}<circle cx="100" cy="100" r="92" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`;
-    const why={streak:"Lines of growth in sections round the plate, thinning out until single, isolated colonies appear in the last section. Used to get a <b>pure culture</b>.",
-      spread:"Colonies spread evenly over the surface, all a similar size – the sample was spread with a spreader on top of set agar. Used for counting colonies.",
-      pour:"Colonies throughout the agar – small lens-shaped ones inside it and larger round ones on the surface – because the sample was mixed with molten agar before it set.",
-      lawn:"Growth covers the whole surface with no separate colonies (confluent growth) – used e.g. for antibiotic disc tests."}[k];
-    return iq("plate",svg,"Which technique produced this plate?",P[k],Object.values(P),why);},
-  curve(){const ph=ipick(["lag","log","stationary","death"]),NM={lag:"Lag phase",log:"Log phase",stationary:"Stationary phase",death:"Death phase"};
-    const X0=36,Y0=150,pts=[[X0,130],[70,128],[120,52],[175,42],[214,72]],seg={lag:[0,1],log:[1,2],stationary:[2,3],death:[3,4]}[ph];
-    const path=`M${X0} 130 L70 128 C90 124 104 80 120 52 C132 40 160 40 175 42 C190 44 204 58 214 72`;
-    const sub={lag:"M36 130 L70 128",log:"M70 128 C90 124 104 80 120 52",stationary:"M120 52 C132 40 160 40 175 42",death:"M175 42 C190 44 204 58 214 72"}[ph];
-    const [xa,xb]=[pts[seg[0]][0],pts[seg[1]][0]];
-    const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="bacterial growth curve"><rect width="230" height="175" rx="10" fill="#fff"/>
-      <rect x="${xa}" y="20" width="${xb-xa}" height="${Y0-20}" fill="#FFF3C4"/><line x1="${X0}" y1="16" x2="${X0}" y2="${Y0}" stroke="#333" stroke-width="1.5"/><line x1="${X0}" y1="${Y0}" x2="220" y2="${Y0}" stroke="#333" stroke-width="1.5"/>
-      <text x="12" y="88" font-family="Verdana" font-size="10" fill="#333" transform="rotate(-90 12 88)" text-anchor="middle">log number of cells</text><text x="128" y="168" font-family="Verdana" font-size="10" fill="#333" text-anchor="middle">time</text>
-      <path d="${path}" fill="none" stroke="#9aa4ad" stroke-width="3"/><path d="${sub}" fill="none" stroke="#E65100" stroke-width="5" stroke-linecap="round"/>
-      <text x="${(xa+xb)/2}" y="${Y0-6}" font-family="Verdana" font-size="14" font-weight="bold" fill="#E65100" text-anchor="middle">?</text></svg>`;
-    const why={lag:"Cells are adapting to the new medium – making enzymes and growing in size – but hardly dividing yet, so numbers stay almost level.",
-      log:"Cells divide at their fastest, constant rate by binary fission, so the number doubles every generation (a straight line on a log scale).",
-      stationary:"Nutrients run low and waste builds up, so the rate of division equals the rate of death – the number stays level.",
-      death:"Cells die faster than they are produced because nutrients are used up and toxic waste has built up, so numbers fall."}[ph];
-    return iq("curve",svg,"Which phase of the bacterial growth curve is highlighted?",NM[ph],Object.values(NM),why);},
-  struct(){const S={flagellum:["Flagellum","A long whip-like tail that rotates to move the cell (motility)."],pilus:["Pilus","Short hair-like projections used to stick to surfaces, and (sex pilus) to transfer DNA in conjugation."],
-      capsule:["Capsule","A slimy outer layer that protects the cell (e.g. from drying out and from white blood cells) and helps it stick."],wall:["Cell wall","A rigid layer of peptidoglycan outside the membrane that keeps the cell's shape and stops it bursting."],
-      nucleoid:["Nucleoid","The region where the single circular chromosome sits – there is no nucleus or nuclear membrane in a prokaryote."],plasmid:["Plasmid","A small, separate ring of DNA – often carries genes such as antibiotic resistance."],
-      ribosome:["Ribosome","Small particles where proteins are made (translation). Found in every cell, prokaryote or eukaryote."]},k=ipick(Object.keys(S));
-    const T={flagellum:[214,90],pilus:[96,46],capsule:[150,37],wall:[124,48],nucleoid:[100,88],plasmid:[152,98],ribosome:[72,104]}[k];
-    const LB={flagellum:[214,40],pilus:[66,14],capsule:[176,14],wall:[110,14],nucleoid:[80,162],plasmid:[184,160],ribosome:[36,160]}[k];
-    let rib="";for(let i=0;i<26;i++){const x=ir(52,168),y=ir(76,112);if(Math.hypot(x-100,y-90)>14&&Math.hypot(x-152,y-104)>9)rib+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="1.6" fill="#7b5ea7"/>`;}
-    rib+=`<circle cx="72" cy="104" r="2.2" fill="#7b5ea7"/>`;
-    let pili="";[[62,56],[80,50],[96,48],[140,50],[64,124],[90,131],[120,131],[146,128]].forEach(([x,y],i)=>pili+=`<line x1="${x}" y1="${y}" x2="${x+(i%2?3:-3)}" y2="${y<90?y-12:y+12}" stroke="#555" stroke-width="1.3"/>`);
-    const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="diagram of a bacterial cell"><rect width="230" height="175" rx="10" fill="#f4f8fb"/>
-      <rect x="24" y="28" width="172" height="124" rx="62" fill="#e9f5e4" stroke="#8fbf86" stroke-width="2" stroke-dasharray="4 2"/>
-      <rect x="40" y="48" width="140" height="84" rx="42" fill="#fff8e7" stroke="#6b5a2e" stroke-width="3.2"/><rect x="45" y="53" width="130" height="74" rx="37" fill="#fdf2d2" stroke="#b08d3f" stroke-width="1.2"/>
-      ${pili}<path d="M180 90 Q188 80 196 90 T212 90 T228 90" fill="none" stroke="#555" stroke-width="2"/>
-      <path d="M86 82 C92 74 102 98 108 84 S118 92 112 100 S94 102 90 94 S80 90 86 82" fill="none" stroke="#2E6DA4" stroke-width="2.2"/>
-      <circle cx="152" cy="104" r="6" fill="none" stroke="#C62828" stroke-width="2"/>${rib}
-      <line x1="${LB[0]}" y1="${LB[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#E65100" stroke-width="2"/><circle cx="${T[0]}" cy="${T[1]}" r="3.4" fill="#E65100" stroke="#fff" stroke-width="1"/>
-      <circle cx="${LB[0]}" cy="${LB[1]}" r="10" fill="#E65100"/><text x="${LB[0]}" y="${LB[1]+4.5}" text-anchor="middle" font-family="Verdana" font-size="13" font-weight="bold" fill="#fff">?</text></svg>`;
-    return iq("struct",svg,"What is the structure the arrow points to?",S[k][0],Object.values(S).map(v=>v[0]),S[k][1]);},
-  spore(){const P={terminal:"Terminal endospores",central:"Central endospores",subterminal:"Subterminal endospores"},k=ipick(Object.keys(P));let g="";
-    spots(ii(10,13),22).forEach(([x,y])=>{const a=ir(0,180),off={terminal:7.5,central:0,subterminal:4.2}[k],rad=a*Math.PI/180,sx=x+off*Math.cos(rad),sy=y+off*Math.sin(rad);
-      g+=rod(x,y,a,"#e0739b","#a8456c",22,7.4)+`<ellipse cx="${f1(sx)}" cy="${f1(sy)}" rx="${k==="terminal"?4.6:3.6}" ry="${k==="terminal"?4.2:2.9}" transform="rotate(${f1(a)} ${f1(sx)} ${f1(sy)})" fill="#2e9d55" stroke="#1d6b39" stroke-width=".7"/>`;});
-    spots(4,20).forEach(([x,y])=>g+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="3.6" ry="2.8" fill="#2e9d55" stroke="#1d6b39" stroke-width=".7"/>`);
-    return iq("spore",field(g,{label:"endospore stain"}),"Endospore stain: green = spores, pink = cells. Where are the endospores in the cells?",P[k],[...Object.values(P),"Capsules"],
-      `${{terminal:"The spores sit right at the end of the cell (it can look like a drumstick, e.g. <i>Clostridium tetani</i>).",central:"The spores sit in the middle of the cell (e.g. <i>Bacillus anthracis</i>).",subterminal:"The spores sit between the middle and the end of the cell."}[k]}<br>Endospores are tough, dormant structures that let some bacteria (e.g. <i>Bacillus</i>, <i>Clostridium</i>) survive heat, drying and disinfectants. In this stain, malachite green colours the spores and safranin colours the cells pink.`);},
-  mitosis(){const N={interphase:"Interphase",prophase:"Prophase",metaphase:"Metaphase",anaphase:"Anaphase",telophase:"Telophase"},k=ipick(Object.keys(N)),cx=100,cy=100;
-    const X=(x,y,a,c)=>`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"><path d="M-6 -7 L6 7 M6 -7 L-6 7" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/><circle r="1.6" fill="#333"/></g>`;
-    const V=(x,y,a,c)=>`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"><path d="M-6 6 L0 -4 L6 6" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-    const C=["#C62828","#1E64B0","#2E7D32","#E65100"];let g="",cell=`<ellipse cx="${cx}" cy="${cy}" rx="84" ry="74" fill="#fdf0f3" stroke="#b5657e" stroke-width="2.4"/>`;
-    const spindle=(y1,y2)=>{let s="";for(let i=-3;i<=3;i++)s+=`<path d="M${cx} ${y1} Q${cx+i*22} ${cy} ${cx} ${y2}" fill="none" stroke="#9aa4ad" stroke-width="1"/>`;return s;};
-    if(k==="interphase"){g=`<circle cx="${cx}" cy="${cy}" r="34" fill="#efe1f2" stroke="#7b5ea7" stroke-width="2"/><circle cx="${cx+8}" cy="${cy-6}" r="8" fill="#b79ac9"/>`;for(let i=0;i<9;i++)g+=`<path d="M${f1(ir(76,118))} ${f1(ir(78,120))} q${f1(ir(-8,8))} ${f1(ir(-8,8))} ${f1(ir(-10,10))} ${f1(ir(-6,6))}" fill="none" stroke="#7b5ea7" stroke-width="1.6"/>`;}
-    if(k==="prophase"){g=`<circle cx="${cx}" cy="${cy}" r="40" fill="none" stroke="#7b5ea7" stroke-width="1.6" stroke-dasharray="5 4"/>`;spots(4,20,24).forEach(([x,y],i)=>g+=X(x,y,ir(0,90),C[i]));g+=`<circle cx="${cx}" cy="${cy-64}" r="3" fill="#555"/><circle cx="${cx}" cy="${cy+64}" r="3" fill="#555"/>`;}
-    if(k==="metaphase"){g=spindle(cy-64,cy+64)+`<circle cx="${cx}" cy="${cy-64}" r="3" fill="#555"/><circle cx="${cx}" cy="${cy+64}" r="3" fill="#555"/>`;[-27,-9,9,27].forEach((dx,i)=>g+=X(cx+dx,cy,90,C[i]));}
-    if(k==="anaphase"){g=spindle(cy-64,cy+64);[-24,-8,8,24].forEach((dx,i)=>{g+=V(cx+dx*.8,cy-34,0,C[i])+V(cx+dx*.8,cy+34,180,C[i]);});}
-    if(k==="telophase"){cell=`<path d="M100 26 C40 26 16 60 40 92 C46 100 46 100 40 108 C16 140 40 174 100 174 C160 174 184 140 160 108 C154 100 154 100 160 92 C184 60 160 26 100 26Z" fill="#fdf0f3" stroke="#b5657e" stroke-width="2.4" transform="rotate(90 100 100)"/>`;
-      g=`<circle cx="${cx}" cy="${cy-42}" r="24" fill="#efe1f2" stroke="#7b5ea7" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="${cx}" cy="${cy+42}" r="24" fill="#efe1f2" stroke="#7b5ea7" stroke-width="1.8" stroke-dasharray="4 3"/>`;
-      for(let i=0;i<4;i++){g+=`<path d="M${f1(ir(88,112))} ${f1(ir(-52,-34)+cy)} q4 6 8 0" fill="none" stroke="${C[i]}" stroke-width="2.2"/><path d="M${f1(ir(88,112))} ${f1(ir(34,52)+cy)} q4 6 8 0" fill="none" stroke="${C[i]}" stroke-width="2.2"/>`;}}
-    const svg=`<svg viewBox="0 0 200 200" class="imgsvg" role="img" aria-label="dividing cell"><rect width="200" height="200" rx="10" fill="#f6f2f8"/>${cell}${g}</svg>`;
-    const why={interphase:"The nucleus is intact and the DNA is loose chromatin (not visible as chromosomes). The cell grows and copies its DNA (S phase) – not actually part of mitosis.",
-      prophase:"Chromosomes condense and become visible as X-shapes (two sister chromatids), the nuclear membrane breaks down and spindle fibres start to form from the poles.",
-      metaphase:"Chromosomes line up across the middle (equator) of the cell, attached to spindle fibres at their centromeres.",
-      anaphase:"Sister chromatids are pulled apart to opposite poles by the shortening spindle fibres (they look like Vs).",
-      telophase:"Nuclear membranes re-form around the two sets of chromosomes at each pole, and the cell starts to pinch in two (cytokinesis follows)."}[k];
-    return iq("mitosis",svg,"Which stage of mitosis is shown?",N[k],Object.values(N),why+"<br>Order: <b>Prophase → Metaphase → Anaphase → Telophase</b> (PMAT).");}
-};
-
-
-/* ===================== BIO IMAGE ID – more picture types ===================== */
-Object.assign(IMG_CATS,{organelle:["Cell organelles","S"],celltype:["Cell types","S"],microscope:["Microscope parts","L"],equipment:["Lab equipment","L"],
-  dna:["DNA structure","G"],clado:["Cladograms","C"]});
-/* arrow + "?" label used by the diagram questions */
-const qArrow=(T,LB)=>`<line x1="${LB[0]}" y1="${LB[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#E65100" stroke-width="2"/><circle cx="${T[0]}" cy="${T[1]}" r="3.4" fill="#E65100" stroke="#fff" stroke-width="1"/><circle cx="${LB[0]}" cy="${LB[1]}" r="10" fill="#E65100"/><text x="${LB[0]}" y="${LB[1]+4.5}" text-anchor="middle" font-family="Verdana" font-size="13" font-weight="bold" fill="#fff">?</text>`;
-const mito=(x,y,a,sc=1)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${sc})"><ellipse rx="16" ry="8" fill="#f7c9a8" stroke="#b5653a" stroke-width="1.6"/><path d="M-11 0 L-8 -5 L-5 5 L-2 -5 L1 5 L4 -5 L7 5 L10 0" fill="none" stroke="#b5653a" stroke-width="1.1"/></g>`;
-const chloro=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="15" ry="8" fill="#7cc36a" stroke="#2f7a2a" stroke-width="1.5"/><path d="M-9 -3 h6 M-9 0 h6 M-9 3 h6 M1 -3 h7 M1 0 h7 M1 3 h7" stroke="#2f7a2a" stroke-width="1.2"/></g>`;
-function animalCell(){
-  let ribs=""; [[60,50],[130,40],[175,85],[140,140],[70,140],[45,100],[120,120],[180,120]].forEach(([x,y])=>ribs+=`<circle cx="${x}" cy="${y}" r="1.8" fill="#7b5ea7"/>`);
-  let er=""; for(let i=0;i<4;i++) er+=`<path d="M${50+i*6} ${58+i*2} q6 12 0 24 q-6 12 0 24" fill="none" stroke="#5c8fc7" stroke-width="2"/>`;
-  for(let i=0;i<10;i++) er+=`<circle cx="${52+(i%4)*6+(i%2?3:-3)}" cy="${62+i*7}" r="1.4" fill="#2b4f7a"/>`;
-  let golgi=""; for(let i=0;i<4;i++) golgi+=`<path d="M${150} ${106+i*6} q14 -8 28 0" fill="none" stroke="#c0559a" stroke-width="2.6" stroke-linecap="round"/>`;
-  return `<path d="M115 16 C175 14 212 48 208 92 C204 140 160 162 112 160 C60 158 22 132 24 88 C26 44 62 18 115 16Z" fill="#fdf3e7" stroke="#b07a4e" stroke-width="2.6"/>${er}
-   <circle cx="100" cy="86" r="26" fill="#e8ddf3" stroke="#7b5ea7" stroke-width="2"/><circle cx="106" cy="82" r="8" fill="#9b7fc2"/>
-   ${mito(160,58,20)}${mito(70,128,-15)}${golgi}${ribs}`;
-}
-function plantCell(){
-  return `<rect x="16" y="14" width="198" height="148" rx="8" fill="#eaf6e4" stroke="#4c8c3a" stroke-width="6"/><rect x="24" y="22" width="182" height="132" rx="5" fill="#f7fbef" stroke="#8a6d3b" stroke-width="1.4"/>
-   <rect x="78" y="42" width="112" height="92" rx="16" fill="#dcebf7" stroke="#7aa1c4" stroke-width="1.6"/>
-   <circle cx="50" cy="62" r="18" fill="#e8ddf3" stroke="#7b5ea7" stroke-width="2"/><circle cx="54" cy="58" r="6" fill="#9b7fc2"/>
-   ${chloro(52,118,-20)}${chloro(100,146,8)}${chloro(150,32,0)}${chloro(196,90,90)}${mito(48,92,30,.8)}`;
-}
-const ORG={
-  animal:{nucleus:[[88,118],[30,178]],mito:[[160,68],[214,34]],golgi:[[166,122],[218,172]],rer:[[56,100],[12,54]],membrane:[[200,80],[218,48]]},
-  plant:{wall:[[118,25],[150,11]],vacuole:[[134,98],[218,178]],chloro:[[150,42],[214,14]],nucleus:[[50,84],[12,176]],mito:[[48,102],[12,130]]}};
-const ORG_NAME={nucleus:["Nucleus","Contains the DNA and controls the cell; surrounded by a nuclear membrane."],nucleolus:["Nucleolus","Dense region inside the nucleus that makes ribosomes."],
-  mito:["Mitochondrion","Site of aerobic respiration – releases energy as ATP."],golgi:["Golgi apparatus","Stack of flattened sacs that modifies, packages and sends out proteins in vesicles."],
-  rer:["Rough endoplasmic reticulum","Membranes covered in ribosomes – makes and transports proteins."],membrane:["Cell membrane","Selectively permeable phospholipid bilayer that controls what enters and leaves the cell."],
-  wall:["Cell wall","Rigid cellulose layer outside the membrane that supports the plant cell and stops it bursting."],vacuole:["Vacuole","Large permanent sac of cell sap that keeps the plant cell turgid."],
-  chloro:["Chloroplast","Site of photosynthesis – contains chlorophyll."]};
-const NAMES_ALL=Object.values(ORG_NAME).map(x=>x[0]);
-IMG_GEN.organelle=()=>{const plant=Math.random()<.45,set=plant?ORG.plant:ORG.animal,k=ipick(Object.keys(set)),[T,LB]=set[k];
-  const svg=`<svg viewBox="0 0 230 190" class="imgsvg" role="img" aria-label="diagram of a ${plant?"plant":"animal"} cell"><rect width="230" height="190" rx="10" fill="#f6f8fa"/><g transform="translate(0 10)">${plant?plantCell():animalCell()}</g>${qArrow(T,LB)}</svg>`;
-  return iq("organelle",svg,`Which part of this ${plant?"plant":"animal"} cell is the arrow pointing to?`,ORG_NAME[k][0],NAMES_ALL,ORG_NAME[k][1]);};
-IMG_GEN.celltype=()=>{const k=ipick(["bact","animal","plant","yeast"]);let g="";
-  if(k==="animal") g=animalCell(); if(k==="plant") g=plantCell();
-  if(k==="bact") g=`<rect x="40" y="62" width="130" height="54" rx="27" fill="#eaf6e4" stroke="#6b5a2e" stroke-width="3"/><path d="M90 86 C96 76 108 100 114 86 S126 92 118 102 S96 104 92 96 S84 92 90 86" fill="none" stroke="#2E6DA4" stroke-width="2"/><circle cx="140" cy="100" r="5" fill="none" stroke="#C62828" stroke-width="1.8"/>${[60,72,128,150,66,156].map((x,i)=>`<circle cx="${x}" cy="${74+i*6%30}" r="1.6" fill="#7b5ea7"/>`).join("")}<path d="M170 89 Q180 79 188 89 T204 89 T220 89" fill="none" stroke="#555" stroke-width="2"/><text x="115" y="140" text-anchor="middle" font-family="Verdana" font-size="10" fill="#5a5f66">about 2 μm long</text>`;
-  if(k==="yeast") g=`<ellipse cx="100" cy="92" rx="52" ry="40" fill="#fff6df" stroke="#a88a3a" stroke-width="2.4"/><ellipse cx="160" cy="70" rx="22" ry="17" fill="#fff6df" stroke="#a88a3a" stroke-width="2.4"/><circle cx="92" cy="96" r="14" fill="#e8ddf3" stroke="#7b5ea7" stroke-width="1.8"/><ellipse cx="118" cy="84" rx="14" ry="10" fill="#dcebf7" stroke="#7aa1c4"/>${mito(76,70,10,.7)}<text x="115" y="160" text-anchor="middle" font-family="Verdana" font-size="10" fill="#5a5f66">about 5–10 μm</text>`;
-  const N={bact:["Bacterium","No nucleus – the DNA lies free in the cytoplasm (nucleoid). Small (1–5 μm), with ribosomes, a cell wall, often a flagellum and plasmids: a prokaryote."],
-    animal:["Animal cell","Eukaryotic: nucleus and membrane-bound organelles, but no cell wall, no chloroplasts and no large permanent vacuole; irregular shape."],
-    plant:["Plant cell","Eukaryotic with a cellulose cell wall, chloroplasts and a large permanent vacuole; regular, box-like shape."],
-    yeast:["Yeast cell","A single-celled fungus (eukaryote) with a nucleus – shown budding: a small daughter cell grows out of the parent."]};
-  const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="a cell"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}</svg>`;
-  return iq("celltype",svg,"What type of cell is this?",N[k][0],Object.values(N).map(x=>x[0]),N[k][1]);};
-const MIC={eye:["Eyepiece lens",[95,12],[40,14],"The lens you look through – usually ×10."],obj:["Objective lens",[95,96],[36,92],"The lenses near the specimen (e.g. ×4, ×10, ×40, ×100). Total magnification = eyepiece × objective."],
-  stage:["Stage",[66,113],[22,124],"The flat platform that holds the slide (with clips)."],coarse:["Coarse focus knob",[150,98],[206,82],"The large knob – moves the stage a lot. Use it first, on low power only."],
-  fine:["Fine focus knob",[150,124],[208,128],"The small knob – makes tiny adjustments to sharpen the image, especially at high power."],light:["Light source",[96,141],[30,160],"The lamp that shines light up through the specimen."],
-  diaph:["Diaphragm",[96,121],[200,158],"Under the stage – controls how much light reaches the specimen (brightness and contrast)."],arm:["Arm",[150,66],[206,46],"Used to carry the microscope (with a hand under the base) and joins the head to the base."]};
-IMG_GEN.microscope=()=>{const k=ipick(Object.keys(MIC)),[nm,T,LB,why]=MIC[k];
-  const svg=`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="light microscope"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>
-    <rect x="40" y="150" width="132" height="15" rx="5" fill="#5b6470"/><path d="M150 150 L150 76 Q150 46 120 42 L106 42" fill="none" stroke="#6b7480" stroke-width="15" stroke-linecap="round"/>
-    <rect x="86" y="20" width="19" height="58" fill="#8b949e"/><rect x="88" y="6" width="15" height="16" rx="2" fill="#3d434a"/>
-    <rect x="80" y="76" width="31" height="8" rx="3" fill="#4a525c"/><rect x="82" y="84" width="7" height="16" fill="#6b7480"/><rect x="92" y="84" width="7" height="22" fill="#3d434a"/><rect x="102" y="84" width="6" height="13" fill="#6b7480"/>
-    <rect x="60" y="110" width="84" height="7" fill="#3d434a"/><rect x="78" y="107" width="36" height="3" fill="#bfe3f2"/><path d="M66 107 l10 0 M116 107 l10 0" stroke="#9aa4ad" stroke-width="2"/>
-    <rect x="86" y="118" width="20" height="7" fill="#7a838d"/><circle cx="96" cy="141" r="8" fill="#ffe066" stroke="#c9a400"/>
-    <circle cx="150" cy="98" r="11" fill="#4a525c"/><circle cx="150" cy="124" r="6" fill="#4a525c"/>${qArrow(T,LB)}</svg>`;
-  return iq("microscope",svg,"Which part of the light microscope is labelled?",nm,Object.values(MIC).map(x=>x[0]),why);};
-const EQ={loop:["Inoculating loop",`<rect x="30" y="80" width="90" height="12" rx="5" fill="#6b4f2e"/><line x1="120" y1="86" x2="185" y2="86" stroke="#9aa4ad" stroke-width="2.4"/><circle cx="192" cy="86" r="7" fill="none" stroke="#9aa4ad" stroke-width="2.4"/>`,"A wire loop (flamed red-hot before and after use) for transferring and streaking microbes."],
-  spreader:["Spreader",`<path d="M60 30 L120 120 L190 120" fill="none" stroke="#a9d3e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 30 L120 120 L190 120" fill="none" stroke="#5c8fc7" stroke-width="1.4"/>`,"An L-shaped (hockey-stick) glass or plastic spreader for spreading a sample evenly over agar."],
-  bunsen:["Bunsen burner",`<rect x="80" y="140" width="70" height="12" rx="4" fill="#5b6470"/><rect x="106" y="62" width="18" height="80" fill="#8b949e"/><rect x="103" y="110" width="24" height="10" fill="#4a525c"/><path d="M115 60 C100 40 108 22 115 6 C122 22 130 40 115 60Z" fill="#7fb8ec" stroke="#2468AE"/><path d="M115 58 C110 46 112 36 115 28 C118 36 120 46 115 58Z" fill="#cfe6fb"/>`,"Heats things and creates rising air that carries microbes away from the work area (aseptic technique)."],
-  petri:["Petri dish",`<circle cx="115" cy="88" r="64" fill="#dfe6ec" stroke="#9aa4ad" stroke-width="2"/><circle cx="115" cy="88" r="56" fill="#f1e2b0" stroke="#c9b479"/><circle cx="115" cy="88" r="60" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>`,"A shallow lidded dish that holds agar for growing microbes."],
-  pipette:["Micropipette",`<rect x="100" y="8" width="30" height="10" rx="3" fill="#3d434a"/><rect x="108" y="18" width="14" height="10" fill="#8b949e"/><rect x="98" y="28" width="34" height="80" rx="8" fill="#e0e4e8" stroke="#6b7480" stroke-width="2"/><rect x="104" y="46" width="22" height="12" fill="#fff" stroke="#6b7480"/><text x="115" y="56" text-anchor="middle" font-family="monospace" font-size="9">100</text><path d="M104 108 L126 108 L118 160 L112 160Z" fill="#f2f2f2" stroke="#9aa4ad" stroke-width="1.5"/>`,"Measures and transfers small, accurate volumes (microlitres) using disposable tips."],
-  conical:["Conical flask",`<path d="M100 14 L130 14 L130 60 L170 150 Q172 158 162 158 L68 158 Q58 158 60 150 L100 60Z" fill="#eef6fb" stroke="#6b7480" stroke-width="2.4"/><path d="M78 118 L152 118 L167 150 Q168 155 162 155 L68 155 Q62 155 63 150Z" fill="#9fd0ee"/>`,"A cone-shaped flask (Erlenmeyer) – easy to swirl without spilling; used for cultures and titrations."],
-  cylinder:["Measuring cylinder",`<rect x="96" y="14" width="38" height="134" fill="#eef6fb" stroke="#6b7480" stroke-width="2.4"/><rect x="98" y="70" width="34" height="76" fill="#9fd0ee"/><rect x="78" y="146" width="74" height="10" rx="3" fill="#6b7480"/>${[30,46,62,78,94,110,126].map(y=>`<line x1="96" y1="${y}" x2="108" y2="${y}" stroke="#6b7480"/>`).join("")}`,"A tall graduated cylinder for measuring volumes of liquid."],
-  tube:["Test tube",`<path d="M100 12 L100 140 Q100 162 115 162 Q130 162 130 140 L130 12" fill="#eef6fb" stroke="#6b7480" stroke-width="2.4"/><path d="M101 100 L101 140 Q101 160 115 160 Q129 160 129 140 L129 100Z" fill="#f4c27a"/>`,"A small glass tube for holding, mixing or heating liquids and broth cultures."]};
-IMG_GEN.equipment=()=>{const k=ipick(Object.keys(EQ)),[nm,g,why]=EQ[k];
-  return iq("equipment",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="lab equipment"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}</svg>`,"What is this piece of lab equipment?",nm,Object.values(EQ).map(x=>x[0]),why);};
-const PAIR={A:"T",T:"A",C:"G",G:"C"};
-IMG_GEN.dna=()=>{const bases=Array.from({length:4},()=>ipick(["A","T","C","G"])),col={A:"#E65100",T:"#2E7D32",C:"#1E64B0",G:"#C62828"};
-  let g="";bases.forEach((b,i)=>{const y=30+i*34,pb=PAIR[b];
-    g+=`<circle cx="30" cy="${y-12}" r="7" fill="#FBC02D" stroke="#a07c12"/><path d="M48 ${y-8} l10 -7 l10 7 l-4 11 h-12z" fill="#fff" stroke="#555" stroke-width="1.4"/>
-      <rect x="70" y="${y-6}" width="38" height="14" rx="3" fill="${col[b]}"/><text x="89" y="${y+5}" text-anchor="middle" font-family="Verdana" font-size="11" font-weight="bold" fill="#fff">${b}</text>
-      <line x1="110" y1="${y+1}" x2="120" y2="${y+1}" stroke="#555" stroke-dasharray="2 2"/>
-      <rect x="122" y="${y-6}" width="38" height="14" rx="3" fill="${col[pb]}"/><text x="141" y="${y+5}" text-anchor="middle" font-family="Verdana" font-size="11" font-weight="bold" fill="#fff">${pb}</text>
-      <path d="M172 ${y-8} l10 -7 l10 7 l-4 11 h-12z" fill="#fff" stroke="#555" stroke-width="1.4"/><circle cx="200" cy="${y-12}" r="7" fill="#FBC02D" stroke="#a07c12"/>`;
-    g+=`<line x1="30" y1="${y-5}" x2="30" y2="${y+15}" stroke="#555" stroke-width="2"/><line x1="200" y1="${y-5}" x2="200" y2="${y+15}" stroke="#555" stroke-width="2"/><line x1="37" y1="${y-12}" x2="48" y2="${y-4}" stroke="#555" stroke-width="1.6"/><line x1="193" y1="${y-12}" x2="182" y2="${y-4}" stroke="#555" stroke-width="1.6"/><line x1="66" y1="${y}" x2="70" y2="${y}" stroke="#555" stroke-width="1.6"/><line x1="160" y1="${y}" x2="166" y2="${y}" stroke="#555" stroke-width="1.6"/>`;});
-  if(Math.random()<.5){const i=ii(0,3),b=bases[i],y=30+i*34;
-    g=g.replace(new RegExp(`(<rect x="122" y="${y-6}"[^>]*fill=")[^"]*(".*?<text x="141" y="${y+5}"[^>]*>)${PAIR[b]}<`),`$1#9aa4ad$2?<`);
-    return iq("dna",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="DNA structure"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}</svg>`,`Which base belongs in the space marked “?” (opposite ${b})?`,PAIR[b],["A","T","C","G"].filter(x=>x!==PAIR[b]),
-      `Complementary base pairing: <b>A–T</b> (2 hydrogen bonds) and <b>C–G</b> (3 hydrogen bonds). So ${b} pairs with <b>${PAIR[b]}</b>.`);}
-  const P={phos:["Phosphate group",[200,52],[214,166],"Phosphate groups alternate with sugars to form the sugar–phosphate backbone."],sugar:["Deoxyribose sugar",[58,30],[16,166],"The five-carbon sugar (deoxyribose) – the base is attached to it."],
-    base:["Nitrogenous base",[89,133],[118,166],"The bases (A, T, C, G) form the 'rungs' – their sequence carries the genetic code."],hb:["Hydrogen bonds",[115,65],[210,12],"Weak hydrogen bonds join complementary bases, holding the two strands together."]};
-  const k=ipick(Object.keys(P)),[nm,T,LB,why]=P[k];
-  return iq("dna",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="DNA structure"><rect width="230" height="175" rx="10" fill="#f6f8fa"/>${g}${qArrow(T,LB)}</svg>`,"Which part of the DNA molecule is labelled?",nm,Object.values(P).map(x=>x[0]),why+" A nucleotide = phosphate + deoxyribose + base.");};
-function randTree(leaves){ if(leaves.length===1) return leaves[0]; const k=ii(1,leaves.length-1); return [randTree(leaves.slice(0,k)),randTree(leaves.slice(k))]; }
-IMG_GEN.clado=()=>{const L=ishuf(["A","B","C","D","E"]),tree=randTree(L);
-  const sisters=[];(function walk(t){ if(typeof t==="string")return; const [a,b]=t; if(typeof a==="string"&&typeof b==="string"){sisters.push([a,b]);} walk(a);walk(b); })(tree);
-  const pr=ipick(sisters), X=pr[Math.random()<.5?0:1], Y=pr[0]===X?pr[1]:pr[0];
-  /* draw: leaves on the right, root on the left */
-  const order=[];(function lv(t){ if(typeof t==="string") order.push(t); else {lv(t[0]);lv(t[1]);} })(tree);
-  const ys={}; order.forEach((l,i)=>ys[l]=24+i*30); let g=""; const depthOf=t=>typeof t==="string"?0:1+Math.max(depthOf(t[0]),depthOf(t[1])), D=depthOf(tree);
-  function draw(t,x0){ if(typeof t==="string"){ g+=`<line x1="${x0}" y1="${ys[t]}" x2="190" y2="${ys[t]}" stroke="#333" stroke-width="2"/><text x="196" y="${ys[t]+4}" font-family="Verdana" font-size="12" font-weight="bold">${t}</text>`; return ys[t]; }
-    const x1=x0+(170-20)/(D+0.5)*0.9, ya=draw(t[0],x1), yb=draw(t[1],x1); g+=`<line x1="${x1}" y1="${ya}" x2="${x1}" y2="${yb}" stroke="#333" stroke-width="2"/><line x1="${x0}" y1="${(ya+yb)/2}" x2="${x1}" y2="${(ya+yb)/2}" stroke="#333" stroke-width="2"/><circle cx="${x1}" cy="${(ya+yb)/2}" r="2.5" fill="#333"/>`; return (ya+yb)/2; }
-  draw(tree,16);
-  return iq("clado",`<svg viewBox="0 0 230 175" class="imgsvg" role="img" aria-label="cladogram"><rect width="230" height="175" rx="10" fill="#fff"/>${g}<text x="16" y="168" font-family="Verdana" font-size="9" fill="#5a5f66">◀ older (common ancestor)</text></svg>`,`According to this cladogram, which species is most closely related to species ${X}?`,`Species ${Y}`,L.filter(l=>l!==X&&l!==Y).map(l=>`Species ${l}`),
-    `${X} and ${Y} branch from the <b>same node</b> – they share the most recent common ancestor, so they are the most closely related. Trace back from the tips: the sooner two lines meet, the closer the relationship.`);};
-const IMG_KEYS=Object.keys(IMG_CATS);
-function imgQuestion(cat){ return IMG_GEN[cat&&cat!=="all"?cat:ipick(IMG_KEYS)](); }
-
-/* ===================== BIO IMAGE ID – screens ===================== */
-const imgStats=()=>store.get("img_bio",{});
-function imgPick(){
-  S={view:"imgpick",mod:"bio"}; const st=imgStats(), cols=["blue","pink","yellow","mint"];
-  const pc=k=>{const r=st[k];return r&&r.n?Math.round(r.c/r.n*100)+"%":"new";};
-  const tot=IMG_KEYS.reduce((a,k)=>{const r=st[k]||{c:0,n:0};a.c+=r.c;a.n+=r.n;return a;},{c:0,n:0});
-  draw(`${status("INTRO BIO")}${titleRow("Image ID","Introductory Biology")}
-     ${guideSay(`<div class="serif" style="font-size:17px;font-weight:700">What am I looking at?</div><div class="hint" style="color:#444;margin-top:5px;font-size:12px">Identify cells, stains, colonies, plates and dividing cells from pictures. Every picture is drawn fresh, so you never get the same one twice. 10 per round.</div>`)}`,
-    `${chiprow([["BACK","menu"]],"menu","")}
-     <div class="tlist"><button class="pb mint" data-act="imgcat" data-arg="all"><span style="font-weight:700">Everything (mixed)</span><small>${tot.n?Math.round(tot.c/tot.n*100)+"%":"new"}</small></button>
-       ${IMG_KEYS.map((k,i)=>`<button class="pb ${cols[i%4]}" data-act="imgcat" data-arg="${k}"><span>${IMG_CATS[k][0]}</span><small>${pc(k)}</small></button>`).join("")}</div>`);
-}
-function imgStart(cat){
-  const items=[]; let last="";
-  for(let i=0;i<10;i++){ let q; let tries=0; do{ q=imgQuestion(cat); }while(q.opts.join("|")===last&&++tries<5); last=q.opts.join("|"); items.push(q); }
-  S={view:"img",mod:"bio",cat,items,i:0,picked:null,res:[]}; img();
-}
-function img(){
-  S.view="img"; const q=S.items[S.i], n=S.items.length, done=S.picked!==null, ok=done&&S.picked===q.ans;
-  const strip=progStrip(j=>j===S.i?"c":j<S.res.length?(S.res[j]?"ok":"no"):"",n);
-  draw(`${status("IMAGE ID")}
-     <div style="padding:14px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:10px">
-       <span class="serif" style="font-size:17px;font-weight:700">Picture ${S.i+1} <span style="font-weight:400;color:#5a5f66">of ${n}</span></span>
-       <span style="font-size:10px;color:#5a5f66;text-align:right">${IMG_CATS[q.cat][0]}</span></div>
-     ${strip}
-     <div class="imgwrap"><div class="bubble imgbubble">
-       <p class="imgq">${done?`<b style="color:${ok?"#2E7D32":"#D32F2F"}">${ok?"✓ CORRECT":"✗ NOT QUITE"}</b> · `:""}${q.q}</p>
-       <div class="imgbox">${q.svg}</div>
-       ${done?`<div class="imgexp">${q.e}</div>`:""}
-     </div></div>`,
-    `${chiprow([["QUIT","quitask","r"],[S.i===n-1?"FINISH":"NEXT ▶","imgnext","g",!done]],"",done?"imgnext":"")}
-     <div class="answers">${q.opts.map((o,j)=>{const fs=q.opts.some(x=>x.length>34)?13:15;
-        if(!done) return `<button class="pb ${COLS[j]}" style="font-size:${fs}px" data-act="imgpk" data-arg="${j}"><span class="key"><b>${"ABCD"[j]}</b></span><span>${o}</span></button>`;
-        const c=j===q.ans?"mint":j===S.picked?"pink":"grey";
-        return `<div class="pb ${c}" style="font-size:${fs}px"><span class="key"><b>${j===q.ans?"✓":j===S.picked?"✗":"ABCD"[j]}</b></span><span>${o}</span></div>`;}).join("")}</div>`);
-}
-function imgResults(){
-  S.view="imgres"; const n=S.items.length, sc=S.res.filter(Boolean).length, pct=Math.round(sc/n*100), by={};
-  S.items.forEach((q,i)=>{by[q.cat]=by[q.cat]||{c:0,n:0};by[q.cat].n++;if(S.res[i])by[q.cat].c++;});
-  draw(scoreTop(sc,n,pct,"Image ID · "+(S.cat==="all"?"mixed":IMG_CATS[S.cat][0])),
-    `${chiprow([["AGAIN","imgagain","g"],["CATEGORIES","imgmode"],["MENU","menu"]],"","")}
-     <p class="hint" style="margin:6px 20px 0;font-weight:bold">This round by category</p>
-     <div class="bars">${IMG_KEYS.filter(k=>by[k]).map(k=>barRow(IMG_CATS[k][0],by[k].c,by[k].n)).join("")}</div>`);
-  animateResults(sc,pct);
-}
-const IMG_ACT={
-  imgmode(){ S.mod="bio"; imgPick(); },
-  imgcat(k){ imgStart(k); },
-  imgagain(){ imgStart(S.cat||"all"); },
-  imgpk(j){ if(S.view!=="img"||S.picked!==null)return; const q=S.items[S.i]; S.picked=+j; const ok=S.picked===q.ans; S.res.push(ok);
-    const st=imgStats(), r=st[q.cat]||{c:0,n:0}; r.n++; if(ok)r.c++; st[q.cat]=r; store.set("img_bio",st); store.set("last_bio",Date.now()); logActivity("bio",1);
-    ok?SFX.good():SFX.bad(); img(); },
-  imgnext(){ if(S.picked===null)return; if(S.i<S.items.length-1){S.i++;S.picked=null;img();} else imgResults(); }
-};
-
 /* ===================== FLASHCARDS ===================== */
 /* each card has a box 0–4: "didn't know" → box 0, "knew it" → box +1. Box 3+ counts as mastered. */
 const fcStats=m=>store.get("fc_"+m,{});
@@ -4114,6 +4609,7 @@ const FC_T={bio:"CCCCCCCMMMMMMMMMSSSSSSSSNNNNNNNDDDGGEEEGLLL".split(""),
     "c6","c6","c6","c6","c7","c7","c7","c7","c7","c7","c7","c8","c8","c8","c8","c9","c9","c9","c9","c9","c10","c10","c10","c10"],
   phys:["p1","p1","p1","p1","p1","p1","p1","p1","p1","p1","p2","p2","p2","p2","p3","p3","p3","p3","p3","p4","p4","p4","p4","p4","p4","p4",
     "p5","p5","p5","p5","p5","p6","p6","p6","p6","p6","p6","p7","p7","p7","p8","p8","p8","p8","p8","p8","p9","p9","p10","p10","p10","p10","p10","p10","p10"]};
+FC_T.maths=MATHS_FC_T;
 const cardsOf=(m,k)=>FC[m].filter((c,i)=>!k||k==="all"||(FC_T[m]&&FC_T[m][i]===k));
 /* ===== extra flashcards (topic-tagged) ===== */
 const addCards=(m,t,cards)=>cards.forEach(c=>{ if(!FC[m].some(x=>x[0]===c[0])){ FC[m].push(c); FC_T[m].push(t); } });
@@ -4515,7 +5011,7 @@ function startWritten(k,which){
 const CHEM_RUBRIC={A:{best:5,max:25,label:"Section A – best 5 parts of Q1",desc:"Q1: 8 short parts, answer <b>any five</b> (5 marks each)",mins:30},B:{best:3,max:75,each:25,desc:"Q2–Q5: answer <b>any three</b> (25 marks each)",mins:90}};
 const rubricOf=k=>(WB[k]&&WB[k].rubric)||CHEM_RUBRIC;
 function paperChoice(k){
-  S={view:"pchoice",mod:k}; const R=rubricOf(k), allA=R.A.best>=10;
+  S={view:"pchoice",mod:k}; const R=rubricOf(k); if(R.all) return paperChoiceAll(k,R); const allA=R.A.best>=10;
   draw(`${status(MODS[k].short)}${titleRow("Exam paper",MODS[k].name)}
      ${guideSay(`<div class="serif" style="font-size:17px;font-weight:700">Just like the real exam</div>
        <div class="hint" style="color:#444;margin-top:5px;font-size:12px">2 hours · 100 marks<br><b>Section A</b> – ${R.A.desc}.<br><b>Section B</b> – ${R.B.desc}.<br>${allA?"Section A is compulsory; in Section B your best 3 questions count, as in the exam. Skip what you don't want to answer.":"Skip anything you don't want to answer – your best 5 parts and best 3 questions count, as in the exam."}</div>`)}`,
@@ -4536,15 +5032,20 @@ function written(){
     : st.type==="auto"&&showSol ? `<span style="color:${S.awarded[S.i]===st.marks?"#2E7D32":S.awarded[S.i]?"#E65100":"#D32F2F"}">You scored ${S.awarded[S.i]} / ${st.marks}</span> · Model answer` : "Model answer";
   const strip=progStrip(j=>j===S.i?"c":j<S.awarded.length?((S.skipped||[])[j]?"":S.awarded[j]===S.steps[j].marks?"ok":"no"):"",n);
   const nextLbl=fin?(paper?"Finish paper":"Finish round"):"Next question";
+  /* "answer any 5 / any 3": warn before an extra question whose marks may not count */
+  let extra="";
+  if(paper&&st.sec&&S.phase==="answer"){ const R=rubricOf(S.mod), done=j=>j<S.i&&!(S.skipped||[])[j];
+    if(st.sec==="A"&&R.A.best<S.steps.filter(x=>x.sec==="A").length){ const a=S.steps.filter((x,j)=>x.sec==="A"&&done(j)).length; if(a>=R.A.best) extra=`You've answered ${a} Section A parts. Only your best ${R.A.best} count, so this one only adds marks if it beats one of them.`; }
+    if(st.sec==="B"){ const g=new Set(S.steps.filter((x,j)=>x.sec==="B"&&done(j)).map(x=>x.grp)); if(!g.has(st.grp)&&g.size>=R.B.best) extra=`You've answered ${g.size} Section B questions. Only your best ${R.B.best} count, so ${st.grp} only adds marks if it beats one of them.`; } }
   const head=st.qlabel?`${st.qlabel.split(" ")[0]} <span style="font-weight:400;color:#5a5f66">${st.qlabel.split(" ").slice(1).join(" ")}</span>`:`Question ${S.i+1} <span style="font-weight:400;color:#5a5f66">of ${n}</span>`;
   const top=`${status(MODS[S.mod].short)}
      <div style="padding:14px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:10px">
        <span class="serif" style="font-size:17px;font-weight:700">${head}</span>
        <span style="font:bold 10px Verdana,sans-serif;color:#0D47A1;text-align:right">[${st.marks} mark${st.marks===1?"":"s"}]<br><span style="font-weight:normal;color:#5a5f66;font-size:10px">${label}</span></span></div>
-     ${strip}
+     ${strip}${extra?`<p class="hint wextra" style="margin:6px 20px 0;font-size:11px;color:#8a4b00">ⓘ ${extra}</p>`:""}
      <div style="flex:1;min-height:0;padding:12px 20px 18px;display:flex;align-items:center"><div class="bubble" style="flex:1;max-height:100%;overflow:auto;padding:14px 16px">
        ${st.stem&&!showSol?`<p class="stem">${st.stem}</p>`:""}
-       <p class="serif" style="margin:2px 0 0;font-size:${showSol?15:(st.text.length>260?16:18)}px;line-height:1.45;font-weight:${showSol?700:400}">${st.text}</p>
+       <div class="serif qtext" style="margin:2px 0 0;font-size:${showSol?15:(st.text.length>260?16:18)}px;line-height:1.45;font-weight:${showSol?700:400}">${st.text}</div>
        ${showSol?`<div style="font-size:12.5px;line-height:1.6;color:#333;border-top:1px dashed #c4c4c4;padding-top:8px;margin-top:8px"><b>${verdict}</b><br>${st.sol}${st.scheme&&st.scheme.length?`<div style="margin-top:6px;font-weight:bold">Marking scheme</div><ul style="margin:2px 0 0;padding-left:16px">${st.scheme.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${lec(st)}</div>`:""}
      </div></div>`;
   const skipChips=paper&&S.phase==="answer"?[["SKIP","wskip"],...(st.sec==="B"&&S.steps.slice(S.i+1).some(x=>x.grp===st.grp)?[["SKIP "+st.grp,"wskipq"]]:[])]:[];
@@ -4604,7 +5105,7 @@ function autoBottom(st,paper,fin,skipChips){
     const box=(i)=>`<input class="ain${done?(res.ok[i]?" good":" bad"):""}" data-fld="${i}" inputmode="${p.f[i].neg?"text":"decimal"}" autocomplete="off" value="${escA((ans||{})[i])}" ${done?"disabled":""} aria-label="${escA(String(p.f[i].lab).replace(/<[^>]+>/g,""))}">`;
     const fix=(i)=>done&&!res.ok[i]?`<span class="acor">${fmtAns(p.f[i].a)}</span>`:"";
     if(p.grid){ const {rows,cols}=p.grid;
-      body=`<table class="qt agrid"><tr><th></th>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>${rows.map((r,ri)=>`<tr><td>${r}</td>${cols.map((_,ci)=>{const i=ri*cols.length+ci;return `<td>${box(i)}${fix(i)}</td>`;}).join("")}</tr>`).join("")}</table>`;
+      body=`<div class="agw" style="overflow-x:auto;max-width:100%"><table class="qt agrid"><tr><th></th>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>${rows.map((r,ri)=>`<tr><td>${r}</td>${cols.map((_,ci)=>{const i=ri*cols.length+ci;return `<td>${box(i)}${fix(i)}</td>`;}).join("")}</tr>`).join("")}</table></div>`;
     } else body=p.f.map((f,i)=>`<label class="arow"><span class="alab">${f.lab}</span>${box(i)}${f.unit?`<span class="aun">${f.unit}</span>`:""}${fix(i)}</label>`).join("");
   } else if(p.k==="text"){
     body=`<input class="ain wide${done?(res.ok[0]?" good":" bad"):""}" data-fld="t" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${escA(p.ph)}" value="${escA(ans)}" ${done?"disabled":""}>
@@ -4657,12 +5158,17 @@ function writtenResults(){
   if(sect){
     const R=sectionScore(S.steps,S.awarded); tot=R.aMax+R.bMax; got=R.aGot+R.bGot;
     rows=(R.hasA?barRow(rubricOf(S.mod).A.label,R.aGot,R.aMax):"")+R.Bq.map(q=>barRow(`${q.grp}${R.bestB.has(q.grp)?" ✓ counted":" – not counted"}`,q.c,q.n)).join("");
-  } else { tot=S.steps.reduce((a,s)=>a+s.marks,0); got=S.awarded.reduce((a,b)=>a+(b||0),0); }
+    { const RB=rubricOf(S.mod), nA=S.steps.filter((s,i)=>s.sec==="A"&&!(S.skipped||[])[i]).length, nB=new Set(S.steps.filter((s,i)=>s.sec==="B"&&!(S.skipped||[])[i]).map(s=>s.grp)).size, why=[];
+      if(nA>RB.A.best) why.push(`you answered ${nA} Section A parts and only your best ${RB.A.best} count`);
+      if(nB>RB.B.best) why.push(`you answered ${nB} Section B questions and only your best ${RB.B.best} count`);
+      if(why.length) rows=`<p class="hint" style="margin:0 0 6px;font-size:11px;color:#8a4b00">ⓘ Exam rules: ${why.join("; ")}. Extra answers are not added on top.</p>`+rows; }
+  } else { tot=S.steps.reduce((a,s)=>a+s.marks,0); got=S.awarded.reduce((a,b)=>a+(b||0),0);
+    if(paper&&S.steps.every(s=>s.grp)){ const G={}; S.steps.forEach((s,i)=>{G[s.grp]=G[s.grp]||{c:0,n:0}; G[s.grp].c+=S.awarded[i]||0; G[s.grp].n+=s.marks;}); rows=Object.keys(G).map(g=>barRow(g,G[g].c,G[g].n)).join(""); } }
   const pct=Math.round(got/tot*100);
   if(paper){const h=store.get("hist_"+S.mod,[]); h.unshift({s:got,t:tot,p:pct,d:Date.now()}); store.set("hist_"+S.mod,h.slice(0,10));
     recordMany(S.mod,S.steps.map((s,i)=>[s,S.awarded[i]===s.marks,i]).filter(x=>!(S.skipped||[])[x[2]]).map(x=>[x[0],x[1]]));}
   const by={}; S.steps.forEach((s,i)=>{ if((S.skipped||[])[i]) return; by[s.t]=by[s.t]||{c:0,n:0}; by[s.t].n+=s.marks; by[s.t].c+=S.awarded[i]||0; });
-  const sub=paper?MODS[S.mod].name+(sect?` · ${S.which==="A"?"Section A":S.which==="B"?"Section B":"full paper"}`:" · marks"):S.mode==="topic"?TP[S.topic]+" · marks":`Weak spots · ${weakList(S.mod).length} left to fix`;
+  const sub=paper?MODS[S.mod].name+(!sect&&/^Q\d$/.test(S.which||"")?` · ${S.which} only`:"")+(sect?` · ${S.which==="A"?"Section A":S.which==="B"?"Section B":"full paper"}`:" · marks"):S.mode==="topic"?TP[S.topic]+" · marks":`Weak spots · ${weakList(S.mod).length} left to fix`;
   draw(scoreTop(got,tot,pct,sub),
     `${chiprow(paper?[["NEW PAPER","start","g"],["PROGRESS","progress"],["MENU","menu"]]:[["AGAIN","again","g"],["PROGRESS","progress"],["MENU","menu"]],"","")}
      ${rows?`<p class="hint" style="margin:6px 20px 0;font-weight:bold">Marks by question</p>`:""}
