@@ -383,6 +383,10 @@ table.mtab td,table.mtab th{border:1px solid #999;padding:2px 6px;text-align:cen
 table.mtab th{background:rgba(0,0,0,.05)}
 svg.mfig{display:block;margin:6px auto;max-width:100%;height:auto}
 .ao svg.mfig{margin:0}
+.aw.sheet{gap:0;justify-content:flex-start;display:block}.spart{flex:none;padding:8px 0 10px;border-bottom:1px dashed #c4c4c4;display:flex;flex-direction:column;gap:5px}.spart:last-child{border-bottom:0}
+.sopts{display:flex;flex-direction:column;gap:5px}.sopts.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}.sopts.figs .ao{padding:4px;align-items:flex-start}.sopts.figs svg.mfig{width:100%}
+.smk{float:right;margin:0 0 2px 8px;font:bold 11px Verdana,sans-serif;color:#0D47A1}.smk.good{color:#2E7D32}.smk.part{color:#E65100}.smk.bad{color:#D32F2F}
+html[data-theme="rs"] .smk{color:#ffb000}html[data-theme="rs"] .smk.good{color:#00ff00}html[data-theme="rs"] .smk.part{color:#ffff00}html[data-theme="rs"] .smk.bad{color:#ff3030}html[data-theme="rs"] .spart{border-bottom-color:#635747}
 </style>
 </head>
 <body>
@@ -3174,6 +3178,7 @@ function mPoly(terms){ let out="";
   return out||"0"; }
 const mX=(c,v="x")=>c===1?v:c===-1?"−"+v:mS(c)+v;
 const mf=(lab,a,o={})=>({lab,a,tol:o.tol,tolRel:o.tolRel,unit:o.unit||"",neg:true});
+const MGR="(draw it on paper first – which one matches yours?)";
 const mkM=(p,m)=>({...p,mk:m});
 /* auto() shares marks by weight; maths parts carry the exam's own mark split (mk) */
 function mAuto(o){ const ps=o.parts.filter(Boolean), q=auto({...o,parts:ps});
@@ -3207,7 +3212,11 @@ function mPlot(o){
 /* ===================== m1 LINEAR EQUATIONS (Q1) ===================== */
 /* (a)(i): fractions – multiply every term by the common denominator */
 function linI(){
-  const v=rint(1,3);
+  const v=rint(1,4);
+  if(v===4){ /* (ax + b)/p − (cx + d)/q = e */ let a,b,c,d,p,q,x,e; do{[p,q]=pickN([2,3,4,5,6],2);a=rint(1,6);c=rint(1,6);x=pickOne(nz(-6,12));b=pickOne(nz(-9,9));d=pickOne(nz(-9,9));e=(a*x+b)/p-(c*x+d)/q;}while(!Number.isInteger(e)||(a*q-c*p)===0||e===0);
+    const L=p*q/mgcd(p,q), l1=mPoly([[a,"x"],[b,""]]), l2=mPoly([[c,"x"],[d,""]]);
+    return {eq:`${FR(l1,p)} − ${FR(l2,q)} = ${mS(e)}`,lcm:L,wr:[p+q],x,
+      sol:`Multiply every term by ${L}: ${L/p===1?"":L/p}(${l1}) − ${L/q===1?"":L/q}(${l2}) = ${L*e}<br>${mPoly([[L/p*a,"x"],[L/p*b,""]])} − ${L/q===1?"":L/q}(${l2}) = ${L*e} → ${mX(L/p*a-L/q*c)} = ${L*e-L/p*b+L/q*d} → x = <b>${x}</b>`}; }
   if(v===1){ let a,b,c,d,e,den; do{a=rint(1,9);b=pickOne(nz(-9,9));c=pickOne([2,3,4,5,6,7]);d=rint(1,9);e=rint(2,12);den=a+c*d;}while((c*e-b)/den<=0||mgcd(a,c)===c&&mgcd(Math.abs(b),c)===c);
     const lhs=mPoly([[a,"x"],[b,""]]);
     return {eq:`${FR(lhs,c)} + ${mX(d)} = ${e}`,lcm:c,wr:[c*d,e,a*c,c+1],x:(c*e-b)/den,
@@ -3222,6 +3231,10 @@ function linI(){
 }
 /* (a)(ii): cross-multiply */
 function linII(){
+  if(Math.random()<0.25){ /* a/(x + b) = c/(x + d) */ let a,b,c,d,x; do{a=rint(2,9);c=rint(2,9);b=pickOne(nz(-6,6));d=pickOne(nz(-6,6));x=(c*b-a*d)/(a-c);}while(a===c||b===d||!Number.isInteger(x)||x+b===0||x+d===0||Math.abs(x)>30);
+    const L=`x ${b<0?"−":"+"} ${Math.abs(b)}`, Rr=`x ${d<0?"−":"+"} ${Math.abs(d)}`;
+    return {eq:`${FR(a,L)} = ${FR(c,Rr)}`,lhs:`${a}(${Rr})`,lc:a,ln:a*d,x,
+      sol:`Cross-multiply: ${a}(${Rr}) = ${c}(${L})<br>${mPoly([[a,"x"],[a*d,""]])} = ${mPoly([[c,"x"],[c*b,""]])}<br>${mX(a-c)} = ${c*b-a*d} → x = <b>${x}</b>`}; }
   if(Math.random()<0.7){ let a,b,c,d,p,q,den; do{a=rint(1,6);b=pickOne(nz(-9,9));c=rint(1,6);d=pickOne(nz(-9,9));[p,q]=pickN([2,3,4,5,6,7,8],2);den=q*a-p*c;}while(den===0||Math.abs((p*d-q*b)/den)>40);
     const L=mPoly([[a,"x"],[b,""]]), Rr=mPoly([[c,"x"],[d,""]]);
     return {lhs:`${q}(${L})`,lc:q*a,ln:q*b,eq:`${FR(L,p)} = ${FR(Rr,q)}`,right:`${q}(${L}) = ${p}(${Rr})`,
@@ -3232,14 +3245,14 @@ function linII(){
   return {lhs:`${P}(${D})`,lc:P*b,ln:P*c,eq:`${FR(P,`x + ${a}`)} = ${FR(Q,D)}`,right:`${P}(${D}) = ${Q}(x + ${a})`,wr:[`${P}(x + ${a}) = ${Q}(${D})`,`${P*Q} = (x + ${a})(${D})`,`${P}x + ${a} = ${Q}(${D})`],x,
     sol:`Cross-multiply: ${P}(${D}) = ${Q}(x + ${a})<br>${mPoly([[P*b,"x"],[P*c,""]])} = ${mPoly([[Q,"x"],[Q*a,""]])}<br>${mX(P*b-Q)} = ${Q*a-P*c} → x = <b>${x}</b>`};
 }
+const LIN_IW=["Solve the following linear equation by finding an appropriate common denominator for both sides.","Solve the following linear equation by finding an appropriate common multiple for both sides.","Solve for x by finding an appropriate common denominator for both sides:","Solve the following equation:"];
+const LIN_IIW=["Solve for x.","Solve for x:","Solve the following equation for x.","Solve for x by cross-multiplying."];
 MITEM("ma-lin-solve","m1",`${MSRC.L20} · past papers Q1(a)`,(ctx,marks=7)=>{ const A=linI(), B=linII();
-  return mAuto({text:`(i) Solve the following linear equation by finding an appropriate common denominator for both sides.${mEq(A.eq)}(ii) Solve for x.${mEq(B.eq)}`,marks,
+  return mAuto({text:`(i) ${pickOne(LIN_IW)}${mEq(A.eq)}(ii) ${pickOne(LIN_IIW)}${mEq(B.eq)}`,marks,
     sol:`(i) ${A.sol}<br>(ii) ${B.sol}`,
     scheme:["(i) multiply every term by the common denominator, collect the x terms, solve","(ii) cross-multiply, multiply out the brackets, isolate x","Fractions or decimals are both fine – show every line"],
-    parts:[mkM(aNums("(i) The lowest common denominator – multiply every term by:",[mf("LCD",A.lcm,{tol:0})]),1),
-      mkM(aNums("(i) Solve for x (a fraction like 9/16 or a decimal):",[mf("x",A.x,{tol:0.006})]),2),
-      mkM(aNums(`(ii) Cross-multiply. Expanding ${B.lhs} gives ?x + ?:`,[mf("x coefficient",B.lc,{tol:0}),mf("number",B.ln,{tol:0})]),2),
-      mkM(aNums("(ii) x = (a fraction or 2 decimal places)",[mf("x",B.x,{tol:0.006})]),2)]});});
+    parts:[mkM(aNums("(i) x =",[mf("x",A.x,{tol:0.006})]),3),
+      mkM(aNums("(ii) x =",[mf("x",B.x,{tol:0.006})]),4)]});});
 
 /* (b) straight-line model from experimental data */
 const LIN_CTX=[
@@ -3282,27 +3295,28 @@ function linGraphs(C,xs,ys){
 MITEM("ma-lin-model","m1",`${MSRC.L20} · ${MSRC.N02} · past papers Q1(b)`,(ctx,marks=18)=>{ const C=pickOne(LIN_CTX)();
   const {xs,a,b}=C, ys=xs.map(x=>mR(a*x+b,4)), n=xs.length, dy=mR(ys[n-1]-ys[0],4), dx=xs[n-1]-xs[0];
   const G=linGraphs(C,xs,ys), xm=(xs[1]+xs[2])/2, ym=a*xm+b, x2=(xs[n-3]+xs[n-2])/2, y2=mR(a*x2+b,3), span=Math.abs(ys[n-1]-ys[0]), xa=C.ask, ya=a*xa+b;
+  const inv=Math.random()<0.35;
   const model=`${C.yv} = ${mS(a)}${C.xv} ${b<0?"−":"+"} ${mS(Math.abs(b))}`;
   return mAuto({text:`${C.intro}${mTable([[C.xn,...xs.map(x=>mS(x))],[C.yn,...ys.map(y=>mS(y,3))]])}
     (i) A straight line connecting ${C.xv} and ${C.yv} is of the form ${C.yv} = a${C.xv} + b, where a and b are constants. Plot the straight line using the above data.<br>
     (ii) The average rate of change of the ${C.rate} is a constant. Find the constant. <i>Hint: find the gradient.</i><br>
     (iii) Use the average rate of change and one point from the table to find the equation of the straight-line model ${C.yv} = a${C.xv} + b.<br>
-    (iv) Use the equation found in (iii) to find ${C.askTxt(xa)}.`,marks,
+    (iv) Use the equation found in (iii) to find ${inv?`the value of ${C.xv} (${C.xn.replace(/ \(.*$/,"").replace(/ [A-Za-zθ]$/,"").toLowerCase()}) when ${C.yv} = ${mS(ya,3)} ${C.yu}`:C.askTxt(xa)}.`,marks,
     sol:`(i) ${C.xv} is the independent variable (right-hand side of the model) so it goes on the horizontal axis; ${C.yv} goes on the vertical axis, with labels and units.${xs[0]!==0?" The graph does <b>not</b> start at the origin – show a break in the axis.":""} The points lie on a straight line – use a straight edge.${G.good}
       (ii) a = (${C.yv}<sub>2</sub> − ${C.yv}<sub>1</sub>) ÷ (${C.xv}<sub>2</sub> − ${C.xv}<sub>1</sub>) = (${mS(ys[n-1])} − ${mS(ys[0])}) ÷ (${xs[n-1]} − ${xs[0]}) = ${mS(dy)} ÷ ${dx} = <b>${mS(a)}</b> ${C.yu} per ${C.xu}<br>
       (iii) Point (${xs[0]}, ${mS(ys[0])}): ${C.yv} − ${mS(ys[0])} = ${mS(a)}(${C.xv} − ${xs[0]})<br>${C.yv} − ${mS(ys[0])} = ${mS(a)}${C.xv} ${a*xs[0]>0?"−":"+"} ${mS(Math.abs(a*xs[0]))} → <b>${model}</b><br>
-      (iv) Let ${C.xv} = ${xa}: ${C.yv} = ${mS(a)}(${xa}) ${b<0?"−":"+"} ${mS(Math.abs(b))} = <b>${mS(ya,3)} ${C.yu}</b>`,
+      (iv) ${inv?`Let ${C.yv} = ${mS(ya,3)}: ${mS(ya,3)} = ${mS(a)}${C.xv} ${b<0?"−":"+"} ${mS(Math.abs(b))} → ${C.xv} = (${mS(ya,3)} ${b<0?"+":"−"} ${mS(Math.abs(b))}) ÷ ${mS(a)} = <b>${mS(xa,3)} ${C.xu}</b>`:`Let ${C.xv} = ${xa}: ${C.yv} = ${mS(a)}(${xa}) ${b<0?"−":"+"} ${mS(Math.abs(b))} = <b>${mS(ya,3)} ${C.yu}</b>`}`,
     scheme:["(i) 8 marks: axes the right way round, labelled with units, points plotted accurately, straight line drawn","(ii) 2 marks: gradient from two points","(iii) 5 marks: y − y₁ = m(x − x₁) with the question's own letters","(iv) 3 marks: substitute and give units"],
-    parts:[mkM(aNums(`(i) Plot it on paper (${C.xv} across, ${C.yv} up). Read from your graph: estimate ${C.yv} when ${C.xv} = ${mS(xm)}.`,[mf(C.yv,ym,{tol:Math.max(span*0.04,Math.abs(ym)*0.005,0.01),unit:C.yu})]),4),
-      mkM(aNums(`(i) Read from your graph: estimate ${C.xv} when ${C.yv} = ${mS(y2,3)}.`,[mf(C.xv,x2,{tol:Math.max(dx*0.04,Math.abs(x2)*0.005,0.01),unit:C.xu})]),4),
-      mkM(aNums(`(ii) The average rate of change (gradient a):`,[mf("a",a,{tol:Math.abs(a)*0.012+1e-6})]),2),
-      mkM(aNums(`(iii) The model ${C.yv} = a${C.xv} + b:`,[mf("a",a,{tol:Math.abs(a)*0.012+1e-6}),mf("b",b,{tol:Math.max(Math.abs(b)*0.012,0.02)})]),5),
-      mkM(aNums(`(iv) ${C.askTxt(xa).replace(/^the/,"The")}:`,[mf(C.yv,ya,{tol:Math.max(Math.abs(ya)*0.012,0.02),unit:C.yu})]),3)]});});
+    parts:[mkM(aPick(`(i) Your plot ${MGR}`,G.good,G.wr),8),
+      mkM(aNums("(ii) The constant (average rate of change):",[mf("a",a,{tol:Math.abs(a)*0.012+1e-6})]),2),
+      mkM(aNums(`(iii) ${C.yv} = a${C.xv} + b:`,[mf("a",a,{tol:Math.abs(a)*0.012+1e-6}),mf("b",b,{tol:Math.max(Math.abs(b)*0.012,0.02)})]),5),
+      mkM(inv?aNums(`(iv) ${C.xv} when ${C.yv} = ${mS(ya,3)} ${C.yu}:`,[mf(C.xv,xa,{tol:Math.max(Math.abs(xa)*0.012,0.05),unit:C.xu})]):aNums(`(iv) ${C.askTxt(xa).replace(/^the/,"The")}:`,[mf(C.yv,ya,{tol:Math.max(Math.abs(ya)*0.012,0.02),unit:C.yu})]),3)]});});
 
 MITEM("ma-slope","m1",`${MSRC.L20} (slope-intercept method) · Dec 2025 Q2(a)`,(ctx,marks=2)=>{
   let A,B,C; do{A=pickOne(nz(-9,9));B=pickOne(nz(-7,7));C=pickOne(nz(-20,20));}while(Math.abs(B)===1&&Math.random()<0.7);
   const m=-A/B, c=-C/B;
-  return mAuto({text:`Use the slope-intercept method to find the slope and intercept of the following linear equation:${mEq(`${mPoly([[A,"x"],[B,"y"],[C,""]])} = 0`)}`,marks,
+  const form=pickOne([`${mPoly([[A,"x"],[B,"y"],[C,""]])} = 0`,`${mPoly([[A,"x"],[B,"y"]])} = ${mS(-C)}`,`${mPoly([[B,"y"]])} = ${mPoly([[-A,"x"],[-C,""]])}`,`${mPoly([[B,"y"],[A,"x"]])} = ${mS(-C)}`]);
+  return mAuto({text:`${pickOne(["Use the slope-intercept method to find the slope and intercept of the following linear equation:","Rearrange the following equation into the form y = mx + c and state the slope and the y-intercept:","Find the slope (m) and the y-intercept (c) of the line:"])}${mEq(form)}`,marks,
     sol:`Rearrange into y = mx + c:<br>${mX(B,"y")} = ${mPoly([[-A,"x"],[-C,""]])}<br>y = ${mFrac(-A,B)}x ${c<0?"−":"+"} ${mFrac(Math.abs(C),Math.abs(B))}<br>∴ <b>m = ${mFD(-A,B)}</b> and <b>c = ${mFD(-C,B)}</b>`,
     scheme:["1 mark each for m and c"],
     parts:[mkM(aNums("Slope m and intercept c (fractions like 7/3 are fine):",[mf("m",m,{tol:0.006}),mf("c",c,{tol:0.006})]),2)]});});
@@ -3330,9 +3344,9 @@ MITEM("ma-quad-table","m2",`${MSRC.L21} · ${MSRC.N04} · Dec 2025 Q2(b)`,(ctx,m
   return mAuto({text:`Neatly construct a table of values in the specified domain and graph the quadratic function:${mEq(`f(x) = ${qPoly(Q.a,Q.b,Q.c)} &nbsp;in the domain ${mS(Q.lo)} ≤ x ≤ ${mS(Q.hi)}`)}On this graph, indicate the following <b>points of interest</b>, clearly labelling each with its (x, y) coordinates: (i) the y-intercept, (ii) the roots of the function, (iii) the turning point of the function, stating whether it is a minimum or maximum point.`,marks,
     sol:`Table of values (one row per term, then add):${qTable(Q)}${G.good}y-intercept (0, ${mS(Q.c)}); roots ≈ (${mS(Q.r1,2)}, 0) and (${mS(Q.r2,2)}, 0); turning point (${mS(Q.h)}, ${mS(Q.k,3)}) – a <b>${mx}</b> because a ${Q.a<0?"< 0 (∩ shape)":"> 0 (∪ shape)"}.`,
     scheme:["Table of values 2 marks, graph 6 marks (pencil, smooth curve, labelled axes)","1 mark each: y-intercept, roots, turning point labelled with coordinates"],
-    parts:[mkM(aNums("Table of values – the value of f(x) for each x:",xs.map(x=>mf(`x = ${x}`,Q.f(x),{tol:0.001})),{grid:{rows:["f(x)"],cols:xs.map(x=>mS(x))}}),4),
-      mkM(aNums("Draw the graph on paper. Read from your graph (1 d.p.): the y-intercept and both roots",[mf("y-intercept",Q.c,{tol:0.3}),mf("smaller root",Q.r1,{tol:0.15}),mf("larger root",Q.r2,{tol:0.15})]),4),
-      mkM(aNums(`Read from your graph (1 d.p.): the turning point (it is a ${mx})`,[mf("x",Q.h,{tol:0.15}),mf("y",Q.k,{tol:Math.max(0.3,Math.abs(Q.k)*0.03)})]),3)]});});
+    parts:[mkM(aNums("Table of values – f(x) for each x:",xs.map(x=>mf(`x = ${x}`,Q.f(x),{tol:0.001})),{grid:{rows:["f(x)"],cols:xs.map(x=>mS(x))}}),4),
+      mkM(aPick(`Your graph ${MGR}`,G.good,G.wr),4),
+      mkM(aNums(`Points of interest (2 d.p.) – the turning point is a ${mx}:`,[mf("y-intercept",Q.c,{tol:0.006}),mf("smaller root",Q.r1,{tol:0.15}),mf("larger root",Q.r2,{tol:0.15}),mf("turning point x",Q.h,{tol:0.15}),mf("turning point y",Q.k,{tol:Math.max(0.3,Math.abs(Q.k)*0.03)})]),3)]});});
 MITEM("ma-quad-verify","m2",`${MSRC.N04} · Dec 2025 Q2(c)`,(ctx,marks=8)=>{ const Q=(ctx&&ctx.q)||quadGen(); if(ctx) ctx.q=Q;
   const sq=Math.sqrt(Q.D);
   return mAuto({text:`${ctx&&ctx.qb?"For the function in part (b), using":"For the quadratic function"+mEq(`f(x) = ${qPoly(Q.a,Q.b,Q.c)}`)+"using"} <b>only algebraic means</b>, verify the coordinates of each point of interest:<br>(i) the y-intercept<br>(ii) the roots of the function<br>(iii) the turning point of the function`,marks,
@@ -3360,9 +3374,9 @@ MITEM("ma-quad-roots","m2",`${MSRC.N04} · Dec 2023 Q2(a) · Aug 2024 Q2(a)`,(ct
       (${L[2]}) x = −b ÷ 2a = ${mS(-Q.b)} ÷ ${mS(2*Q.a)} = ${mS(Q.h,4)}; y = ${mS(Q.k,4)} → <b>${mx} point (${mS(Q.h,4)}, ${mS(Q.k,4)})</b><br>(${L[3]}) ${Q.a<0?"∩":"∪"}-shaped curve through the roots${yi?" and the y-intercept":""} with its turning point at (${mS(Q.h,2)}, ${mS(Q.k,2)}).${good}`,
     scheme:[...(yi?["(i) 1 mark: let x = 0"]:[]),"6 marks: let y = 0, factorise or use the formula, both roots","4 marks: x = −b/2a, then y","3 marks: sketch using the points found"],
     parts:[yi?mkM(aNums("(i) The function crosses the vertical axis at (0, ?):",[mf("y",Q.c,{tol:0.001})]),1):null,
-      mkM(aNums(`(${L[1]}) The roots (smaller first; fractions like 4/5 are fine):`,[mf("smaller x",Q.r1,{tol:0.006}),mf("larger x",Q.r2,{tol:0.006})]),6),
+      mkM(aNums(`(${L[1]}) The roots (smaller first):`,[mf("smaller x",Q.r1,{tol:0.006}),mf("larger x",Q.r2,{tol:0.006})]),6),
       mkM(aNums(`(${L[2]}) The ${mx} point (exact or 2 d.p.):`,[mf("x",Q.h,{tol:0.006}),mf("y",Q.k,{tol:Math.max(0.006,Math.abs(Q.k)*0.004)})]),4),
-      mkM(aNums(`(${L[3]}) Two more points for your sketch – y at each end:`,[mf(`y when x = ${mS(lo)}`,Q.f(lo),{tol:0.006}),mf(`y when x = ${mS(hi)}`,Q.f(hi),{tol:0.006})]),3)]});});
+      mkM(aPick(`(${L[3]}) Your sketch – which one matches yours?`,good,wr),3)]});});
 const COST_CTX=[["A pharmaceutical company","products"],["A food-processing plant","batches"],["A biotech company","vials of reagent"],["A dairy co-operative","pallets of cheese"]];
 MITEM("ma-quad-cost","m2",`${MSRC.L21} · Dec 2023 Q2(b)`,(ctx,marks=11)=>{ const [who,unit]=pickOne(COST_CTX);
   let h,k,d; do{h=pickOne([12,14,15,16,18,20,24]);k=pickOne([20,24,28,32,36,40,44,48,52]);d=pickOne([2,3,4,5,6]);}while(h-d<3);
@@ -3377,8 +3391,8 @@ MITEM("ma-quad-cost","m2",`${MSRC.L21} · Dec 2023 Q2(b)`,(ctx,marks=11)=>{ cons
       mkM(aNums("(iii) Level that minimises the cost, and the minimum cost:",[mf("x",h,{tol:0.01}),mf("minimum cost (€)",k*100,{tol:1})]),4)]});});
 MITEM("ma-quad-ball","m2",`${MSRC.L21} · Aug 2024 Q2(b)`,(ctx,marks=12)=>{
   let K,p,T; do{K=pickOne([2,4,5]);p=pickOne([1,2]);T=rint(4,8);}while(K*(p*T-1)>80);
-  const a=-K*p, b=K*(p*T-1), c=K*T, H=t=>a*t*t+b*t+c, tm=b/(2*K*p), Hm=H(tm), t1=rint(1,T-1), where=pickOne(["building","cliff","platform"]);
-  return mAuto({text:`A ball is thrown upwards from the top of a ${c} metre high ${where}. Its height H (in metres) above the ground after t seconds can be modelled by the equation${mEq(`H(t) = ${qPoly(a,b,c,"t")}`)}(i) Find the height of the ball above the ground at the ${t1===1?"1st":t1===2?"2nd":t1===3?"3rd":t1+"th"} second.<br>(ii) When does the ball hit the ground?<br>(iii) What is the maximum height of the ball?`,marks,
+  const a=-K*p, b=K*(p*T-1), c=K*T, H=t=>a*t*t+b*t+c, tm=b/(2*K*p), Hm=H(tm), t1=rint(1,T-1), where=pickOne(["building","cliff","platform","bridge","tower","viewing deck"]), thing=pickOne(["ball","stone","tennis ball","small rock"]);
+  return mAuto({text:`A ${thing} is thrown upwards from the top of a ${c} metre high ${where}. Its height H (in metres) above the ground after t seconds can be modelled by the equation${mEq(`H(t) = ${qPoly(a,b,c,"t")}`)}(i) Find the height of the ${thing} above the ground at the ${t1===1?"1st":t1===2?"2nd":t1===3?"3rd":t1+"th"} second.<br>(ii) When does the ${thing} hit the ground?<br>(iii) What is the maximum height of the ${thing}?`,marks,
     sol:`(i) H(${t1}) = ${mS(a)}(${t1})<sup>2</sup> + ${b}(${t1}) + ${c} = <b>${mS(H(t1))} m</b><br>
       (ii) Hits the ground when H = 0: ${qPoly(a,b,c,"t")} = 0 → ${mS(-K)}(${mPoly([[p,"t"],[1,""]])})(t − ${T}) = 0 → t = ${mFrac(-1,p)} or t = ${T}. Time can't be negative, so <b>t = ${T} s</b>.<br>
       (iii) t = −b ÷ 2a = ${b} ÷ ${2*K*p} = ${mS(tm)} s; H(${mS(tm)}) = <b>${mS(Hm,3)} m</b>`,
@@ -3386,7 +3400,7 @@ MITEM("ma-quad-ball","m2",`${MSRC.L21} · Aug 2024 Q2(b)`,(ctx,marks=12)=>{
     parts:[mkM(aNums(`(i) Height after ${t1} s:`,[mf("H",H(t1),{tol:0.01,unit:"m"})]),2),
       mkM(aNums("(ii) The ball hits the ground at:",[mf("t",T,{tol:0.01,unit:"s"})]),6),
       mkM(aNums("(iii) Maximum height (and when it happens):",[mf("time t",tm,{tol:0.006,unit:"s"}),mf("height H",Hm,{tol:Math.max(0.02,Hm*0.005),unit:"m"})]),4)]});});
-MITEM("ma-quad-missile","m2",`${MSRC.L21} (Example 1) · Aug 2025 Q2(b)`,(ctx,marks=12)=>{ const n=rint(4,12), v=mR(9.8*n,1), what=pickOne(["missile","signal flare","model rocket"]);
+MITEM("ma-quad-missile","m2",`${MSRC.L21} (Example 1) · Aug 2025 Q2(b)`,(ctx,marks=12)=>{ const n=rint(4,12), v=mR(9.8*n,1), what=pickOne(["missile","signal flare","model rocket","firework","arrow","weather probe"]);
   const h=t=>-4.9*t*t+v*t, t1=rint(1,Math.min(n-1,8));
   return mAuto({text:`A ${what} is fired straight up into the air. Its height h (in metres) after t seconds is given by${mEq(`h(t) = −4.9t<sup>2</sup> + ${mS(v)}t`)}(i) Find the height of the ${what} after ${t1} seconds.<br>(ii) After how many seconds is the ${what} at rest?<br>(iii) What is the maximum height of the ${what}?`,marks,
     sol:`(i) h(${t1}) = −4.9(${t1})<sup>2</sup> + ${mS(v)}(${t1}) = <b>${mS(h(t1),2)} m</b><br>(ii) It is momentarily at rest at the top of its flight – the turning point: t = −b ÷ 2a = −${mS(v)} ÷ 2(−4.9) = ${mS(v)} ÷ 9.8 = <b>${n} s</b><br>(iii) h(${n}) = −4.9(${n})<sup>2</sup> + ${mS(v)}(${n}) = <b>${mS(h(n),2)} m</b>`,
@@ -3400,59 +3414,78 @@ MITEM("ma-quad-times","m2",`${MSRC.L21} (Examples 2–3) · Dec 2025 Q2(d)`,(ctx
     return mAuto({text:`The height s (metres) of a mass projected vertically upwards at time t (seconds) is given by${mEq(`s = ut − ${FR(1,2)}gt<sup>2</sup>`)}Determine how long the mass will take after being projected to reach a height of ${s} metres (i) on the ascent; and (ii) on the descent, when u = ${u} m s<sup>−1</sup> and g = 9.81 m s<sup>−2</sup>. State answers correct to two decimal places.`,marks,
       sol:`${s} = ${u}t − ½(9.81)t<sup>2</sup> → <b>4.905t<sup>2</sup> − ${u}t + ${s} = 0</b><br>t = [${u} ± √(${u}<sup>2</sup> − 4(4.905)(${s}))] ÷ 2(4.905) = [${u} ± √${mS(D,2)}] ÷ 9.81<br>t = <b>${mS(t1,2)} s</b> (ascent) and t = <b>${mS(t2,2)} s</b> (descent) – the mass passes ${s} m twice.`,
       scheme:["2 marks each time (substitute, standard form, roots formula)"],
-      parts:[mkM(aNums("Rearrange into at<sup>2</sup> + bt + c = 0 (with a positive):",[mf("a",4.905,{tol:0.006}),mf("b",-u,{tol:0}),mf("c",s,{tol:0})]),1),
-        mkM(aNums("Times (2 decimal places):",[mf("(i) ascent",t1,{tol:0.006,unit:"s"}),mf("(ii) descent",t2,{tol:0.006,unit:"s"})]),3)]}); }
+      parts:[mkM(aNums("(i) Ascent:",[mf("t",t1,{tol:0.006,unit:"s"})]),2),mkM(aNums("(ii) Descent:",[mf("t",t2,{tol:0.006,unit:"s"})]),2)]}); }
   const a=pickOne([4,5]), b=pickOne([18,20,22,24,25,26,28,30]), H=Math.round(b*b/(4*a)*pickOne([0.3,0.4,0.5,0.6])), D=b*b-4*a*H, t1=(b-Math.sqrt(D))/(2*a), t2=(b+Math.sqrt(D))/(2*a);
-  return mAuto({text:`When a ball is thrown vertically upwards into the air its height h (in metres) varies with time t (in seconds) according to the equation${mEq(`h = ${b}t − ${a}t<sup>2</sup>`)}Determine the times, correct to 3 significant figures, when the height of the ball is ${H} metres.`,marks,
-    sol:`${H} = ${b}t − ${a}t<sup>2</sup> → <b>${a}t<sup>2</sup> − ${b}t + ${H} = 0</b><br>t = [${b} ± √(${b*b} − 4(${a})(${H}))] ÷ ${2*a} = [${b} ± √${D}] ÷ ${2*a}<br>t = <b>${sf(t1,3)} s</b> (going up) and t = <b>${sf(t2,3)} s</b> (coming down)`,
+  const obj=pickOne(["a ball is thrown","a stone is thrown","an arrow is fired","a tennis ball is hit","a small rocket is launched"]);
+  return mAuto({text:`When ${obj} vertically upwards into the air its height h (in metres) varies with time t (in seconds) according to the equation${mEq(`h = ${b}t − ${a}t<sup>2</sup>`)}Determine the times, correct to 3 significant figures, when the height of the ball is ${H} metres.`,marks,
+    sol:`${H} = ${b}t − ${a}t<sup>2</sup> → <b>${a}t<sup>2</sup> − ${b}t + ${H} = 0</b><br>t = [${b} ± √(${b*b} − 4(${a})(${H}))] ÷ ${2*a} = [${b} ± √${D}] ÷ ${2*a}<br>t = <b>${sf(t1,3)} s</b> (going up) and t = <b>${sf(t2,3)} s</b> (coming down) – it passes ${H} m twice.`,
     scheme:["2 marks each time"],
-    parts:[mkM(aNums("Rearrange into at<sup>2</sup> + bt + c = 0 (with a positive):",[mf("a",a,{tol:0}),mf("b",-b,{tol:0}),mf("c",H,{tol:0})]),1),
-      mkM(aNums("Times (3 significant figures):",[mf("going up",t1,{tolRel:0.006,unit:"s"}),mf("coming down",t2,{tolRel:0.006,unit:"s"})]),3)]});});
+    parts:[mkM(aNums("The two times (smaller first):",[mf("going up",t1,{tolRel:0.006,unit:"s"}),mf("coming down",t2,{tolRel:0.006,unit:"s"})]),4)]});});
 
 /* ===================== m3 INDICES, LOGS & EXPONENTIAL MODELS (Q3) ===================== */
 const LAW_POW="(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>", LAW_MUL="a<sup>m</sup> × a<sup>n</sup> = a<sup>m+n</sup>", LAW_DIV="a<sup>m</sup> ÷ a<sup>n</sup> = a<sup>m−n</sup>",
   LAW_NEG="a<sup>−n</sup> = 1 ÷ a<sup>n</sup>", LAW_ROOT=`<sup>n</sup>√(a<sup>m</sup>) = a<sup>m/n</sup>`, LAW_0="a<sup>0</sup> = 1";
 const eX=p=>`e<sup>${p===1?"":p===-1?"−":mS(p)}x</sup>`;
 MITEM("ma-indices","m3",`${MSRC.L22} · past papers Q3(a)(i)`,(ctx,marks=pickOne([3,3,2]))=>{
+  if(Math.random()<0.3){ const w=rint(1,2);
+    if(w===1){ let p,q,n,r; do{p=rint(2,6);q=rint(1,5);n=pickOne([2,3]);r=rint(2,9);}while(n*(p+q)-r<=0);
+      const N=n*(p+q)-r;
+      return mAuto({text:`Simplify using the laws of indices, giving your answer as a single power of x:${mEq(FR(`(x<sup>${p}</sup> · x<sup>${q}</sup>)<sup>${n}</sup>`,`x<sup>${r}</sup>`))}`,marks,
+        sol:`x<sup>${p}</sup> · x<sup>${q}</sup> = x<sup>${p+q}</sup> (add powers); (x<sup>${p+q}</sup>)<sup>${n}</sup> = x<sup>${n*(p+q)}</sup> (multiply powers); ÷ x<sup>${r}</sup> → <b>x<sup>${N}</sup></b> (subtract powers)`,
+        scheme:["1 mark per law used correctly"],parts:[mkM(aNums("Answer = x to the power of:",[mf("power",N,{tol:0})]),marks)]}); }
+    let k,m,p,q,c,r; do{k=rint(2,6);m=rint(2,6);c=pickOne([2,3,4,6,8,9]);p=rint(1,5);q=rint(1,5);r=rint(1,6);}while(p+q-r===0||(k*m)%c===0);
+    const K=p+q-r;
+    return mAuto({text:`Simplify using the laws of indices, giving the number as a fraction:${mEq(FR(`${k}e<sup>${p}x</sup> × ${m}e<sup>${q}x</sup>`,`${c}e<sup>${r}x</sup>`))}`,marks,
+      sol:`Numbers: ${k} × ${m} ÷ ${c} = ${mFrac(k*m,c)}; powers of e: ${p}x + ${q}x − ${r}x = ${mS(K)}x → <b>${mFrac(k*m,c)}${eX(K)}</b>`,
+      scheme:["1 mark: add the powers when multiplying","1 mark: subtract when dividing",...(marks>=3?["1 mark: the number as a fraction"]:[])],
+      parts:[mkM(aNums("Answer = A e<sup>kx</sup> (A as a fraction):",[mf("A",k*m/c,{tol:0.006}),mf("k",K,{tol:0.001})]),marks)]}); }
   if(marks>=3&&Math.random()<0.65){ let k,n,p,c,q; do{k=pickOne([2,3,4,5]);n=pickOne([2,3]);p=pickOne(nz(-6,6));c=pickOne([-7,-5,-3,-2,2,3,5,7]);q=pickOne(nz(-6,6));}while(Math.pow(k,n)>64||n*p-q===0||Math.pow(k,n)%c===0);
     const A=Math.pow(k,n)/c, P=n*p-q;
     return mAuto({text:`Using the laws of indices <b>clearly</b>, simplify this expression as fully as possible. State the answer as a fraction.${mEq(FR(`(${k}${eX(p)})<sup>${n}</sup>`,`${mS(c)}${eX(q)}`))}`,marks,
       sol:`${FR(`${k}<sup>${n}</sup>e<sup>${mS(n*p)}x</sup>`,`${mS(c)}${eX(q)}`)} = ${mFrac(Math.pow(k,n),c)} e<sup>${mS(n*p)}x − (${mS(q)}x)</sup> = <b>${mFrac(Math.pow(k,n),c)} ${eX(P)}</b><br>Laws: ${LAW_POW} on the top, then ${LAW_DIV}.`,
       scheme:["1 mark: (a^m)^n on the numerator (both the number and the e term)","1 mark: subtract the powers","1 mark: final answer as a fraction"],
-      parts:[mkM(aNums(`First the top line: (${k}${eX(p)})<sup>${n}</sup> = ? e<sup>?x</sup>`,[mf("number",Math.pow(k,n),{tol:0}),mf("power of e (×x)",n*p,{tol:0})]),1),
-        mkM(aNums("Answer in the form A e<sup>kx</sup> (A as a fraction, e.g. −27/7):",[mf("A",A,{tol:0.006}),mf("k",P,{tol:0.001})]),2)]}); }
+      parts:[mkM(aNums("Answer = A e<sup>kx</sup> (type A as a fraction, e.g. −27/7):",[mf("A",A,{tol:0.006}),mf("k",P,{tol:0.001})]),3)]}); }
   if(marks>=3){ const p=rint(2,5),q=rint(2,5),r=rint(2,5),N=p+q+r;
     return mAuto({text:`State and use the correct laws of indices to write this expression as a single positive index:${mEq(`[${FR(`a<sup>${p}</sup> · a<sup>${q}</sup>`,`a<sup>−${r}</sup>`)}]<sup>−1</sup>`)}`,marks,
       sol:`a<sup>${p}</sup>a<sup>${q}</sup> = a<sup>${p+q}</sup> (${LAW_MUL}); ÷ a<sup>−${r}</sup> → a<sup>${p+q} − (−${r})</sup> = a<sup>${N}</sup>; then [a<sup>${N}</sup>]<sup>−1</sup> = a<sup>−${N}</sup> = <b>${FR(1,`a<sup>${N}</sup>`)}</b>`,
       scheme:["1 mark per law used correctly"],
-      parts:[mkM(aNums("Inside the bracket as a single power: a<sup>?</sup>",[mf("power",N,{tol:0})]),1),mkM(aNums("Written as 1 ÷ a<sup>N</sup>, N =",[mf("N",N,{tol:0})]),2)]}); }
+      parts:[mkM(aNums("Answer = 1 ÷ a<sup>N</sup>:",[mf("N",N,{tol:0})]),3)]}); }
   if(Math.random()<0.5){ let p,n,c,q; do{p=rint(2,6);n=pickOne([2,3]);c=pickOne([2,3,4,5,7]);q=rint(1,6);}while(n*p-q===0);
     return mAuto({text:`Simplify using the laws of indices:${mEq(FR(`(${eX(p)})<sup>${n}</sup>`,`${c}${eX(q)}`))}`,marks,
       sol:`${FR(`e<sup>${n*p}x</sup>`,`${c}${eX(q)}`)} = ${FR(`e<sup>${n*p-q}x</sup>`,c)} = <b>${FR(1,c)}${eX(n*p-q)}</b>`,scheme:["1 mark: (e^m)^n","1 mark: subtract the powers"],
-      parts:[mkM(aNums("Answer in the form A e<sup>kx</sup>:",[mf("A",1/c,{tol:0.003}),mf("k",n*p-q,{tol:0.001})]),2)]}); }
+      parts:[mkM(aNums("Answer = A e<sup>kx</sup>:",[mf("A",1/c,{tol:0.003}),mf("k",n*p-q,{tol:0.001})]),2)]}); }
   let n,m; do{n=pickOne([2,3,4,5]);m=pickOne([3,5,7,9]);}while(mgcd(n,m)>1);
   return mAuto({text:`State and use the correct law of indices to write this expression as a single positive index:${mEq(`<sup>${n}</sup>√(x<sup>${m}</sup>)`)}`,marks,
     sol:`<sup>${n}</sup>√(x<sup>${m}</sup>) = (x<sup>${m}</sup>)<sup>1/${n}</sup> = <b>x<sup>${m}/${n}</sup></b> &nbsp;(${LAW_ROOT})`,scheme:["1 mark: the law","1 mark: the index"],
-    parts:[mkM(aNums("x to the power of… (a fraction like 7/4 is fine):",[mf("index",m/n,{tol:0.006})]),2)]});});
+    parts:[mkM(aNums("Answer = x to the power of:",[mf("index",m/n,{tol:0.006})]),2)]});});
 MITEM("ma-logeq","m3",`${MSRC.L22} · past papers Q3(a)(ii)`,(ctx,marks=pickOne([5,4,3]))=>{
   if(marks>=5){ let b,p,q,N; do{b=pickOne([2,3,5,6,7,12,16]);p=pickOne([2,3,4,5]);q=pickOne(nz(-4,4));N=rint(20,99);}while(Math.abs(Math.log(N)/Math.log(b)-Math.round(Math.log(N)/Math.log(b)))<0.01);
     const y=Math.log10(N)/Math.log10(b), x=(y-q)/p, lhs=mPoly([[p,"x"],[q,""]]);
     return mAuto({text:`Evaluate x in the following indicial equation by demonstrating the laws of logarithms <b>clearly</b>. State the answer to 4 significant figures.${mEq(`${b}<sup>${lhs}</sup> = ${N}`)}`,marks,
       sol:`log(${b}<sup>${lhs}</sup>) = log ${N}<br>(${lhs}) log ${b} = log ${N} &nbsp;(log A<sup>n</sup> = n log A)<br>${lhs} = ${FR(`log ${N}`,`log ${b}`)} = ${mS(y,4)}<br>${mX(p)} = ${mS(y-q,4)} → x = <b>${sf(x,4)}</b> (4 s.f.)`,
       scheme:["1 mark: take logs of both sides","1 mark: bring the power down","1 mark: isolate the bracket","2 marks: x to 4 s.f."],
-      parts:[mkM(aNums(`Take logs of both sides: (${lhs}) log ${b} = log ${N}. Work out (4 decimal places):`,[mf(`log ${b}`,Math.log10(b),{tol:0.0006}),mf(`log ${N}`,Math.log10(N),{tol:0.0006})]),1),
-        mkM(aNums(`${lhs} = (4 decimal places)`,[mf("value",y,{tol:0.0012})]),2),mkM(aNums("x (4 significant figures):",[mf("x",x,{tolRel:0.002})]),2)]}); }
+      parts:[mkM(aNums("x (4 significant figures):",[mf("x",x,{tolRel:0.002})]),5)]}); }
+  if(marks>=4&&Math.random()<0.35){ let p,q,N; do{p=pickOne([2,3,4,5,-2]);q=pickOne(nz(-5,5));N=rint(5,90);}while(Math.abs((Math.log(N)-q)/p)>20);
+    const lhs=p<0?`${mS(q)} − ${-p}x`:mPoly([[p,"x"],[q,""]]), x=(Math.log(N)-q)/p, dp=marks>=5?4:4;
+    return mAuto({text:`Convert the following equation to its equivalent log form (using natural logs) and find x. Round your answer to 4 decimal places.${mEq(`e<sup>${lhs}</sup> = ${N}`)}`,marks,
+      sol:`ln(e<sup>${lhs}</sup>) = ln ${N} → <b>${lhs} = ln ${N}</b> = ${mS(Math.log(N),4)}<br>${mX(p)} = ${mS(Math.log(N)-q,4)} → x = <b>${mS(x,4)}</b>`,
+      scheme:["1 mark: ln form",`${marks-1} marks: x to 4 d.p.`],parts:[mkM(aNums("x (4 decimal places):",[mf("x",x,{tol:0.0006})]),marks)]}); }
   if(marks>=4){ let p,q,N; do{p=pickOne([2,-2,3,4]);q=pickOne(nz(-5,5));N=rint(11,99);}while(N%10===0);
-    const lhs=p<0?`${q} − ${-p}x`:mPoly([[p,"x"],[q,""]]), x=(Math.log10(N)-q)/p;
+    const lhs=p<0?`${mS(q)} − ${-p}x`:mPoly([[p,"x"],[q,""]]), x=(Math.log10(N)-q)/p;
     return mAuto({text:`Convert the following equation to its equivalent log form and find x. Round your answer to 4 decimal places.${mEq(`10<sup>${lhs}</sup> = ${N}`)}`,marks,
       sol:`log(10<sup>${lhs}</sup>) = log ${N} → <b>${lhs} = log ${N}</b> = ${mS(Math.log10(N),4)}<br>${mX(p)} = ${mS(Math.log10(N)-q,4)} → x = <b>${mS(x,4)}</b>`,
       scheme:["1 mark: log form","1 mark: log value","2 marks: x to 4 d.p."],
-      parts:[mkM(aNums(`In log form ${lhs} = log ${N}. Work out log ${N} (4 decimal places):`,[mf(`log ${N}`,Math.log10(N),{tol:0.0006})]),1),mkM(aNums("x (4 decimal places):",[mf("x",x,{tol:0.0006})]),3)]}); }
+      parts:[mkM(aNums("x (4 decimal places):",[mf("x",x,{tol:0.0006})]),4)]}); }
+  if(Math.random()<0.3){ const n=rint(1,4), a=rint(1,9), sgn=pickOne([1,-1]), k=pickOne([1,2,3]), x=(Math.exp(n)-sgn*a)/k;
+    const inside=`${k===1?"":k}x ${sgn>0?"+":"−"} ${a}`;
+    return mAuto({text:`Convert the following equation to its equivalent index (exponential) form and find x, correct to 2 decimal places.${mEq(`ln(${inside}) = ${n}`)}`,marks,
+      sol:`If ln A = n then A = e<sup>n</sup>: ${inside} = e<sup>${n}</sup> = ${mS(Math.exp(n),4)} → x = <b>${mS(x,2)}</b>`,scheme:["1 mark: index form","2 marks: x"],
+      parts:[mkM(aNums("x (2 decimal places):",[mf("x",x,{tol:0.006})]),marks)]}); }
   const base=pickOne([10,10,2,3,5]), n=base===10?rint(1,3):rint(2,4), a=rint(1,9), sgn=pickOne([1,-1]);
   const x=Math.pow(base,n)-sgn*a, lg=base===10?"log":`log<sub>${base}</sub>`;
   return mAuto({text:`Convert the following equation to its equivalent index form and find x.${mEq(`${lg}(x ${sgn>0?"+":"−"} ${a}) = ${n}`)}`,marks,
     sol:`If ${lg} A = n then A = ${base}<sup>n</sup>: x ${sgn>0?"+":"−"} ${a} = ${base}<sup>${n}</sup> = ${Math.pow(base,n)} → <b>x = ${x}</b>`,scheme:["1 mark: index form","2 marks: x"],
-    parts:[mkM(aNums(`In index form x ${sgn>0?"+":"−"} ${a} = ${base}<sup>?</sup>. Then x ${sgn>0?"+":"−"} ${a} =`,[mf("value",Math.pow(base,n),{tol:0})]),1),mkM(aNums("x =",[mf("x",x,{tol:0.001})]),2)]});});
+    parts:[mkM(aNums("x =",[mf("x",x,{tol:0.001})]),3)]});});
 
 /* exponential models: table → graph → solve */
 const EXP_CTX=[
@@ -3486,19 +3519,17 @@ MITEM("ma-exp-model","m3",`${MSRC.L22} · past papers Q3(b)`,(ctx,marks=pickOne(
   const tq2=(E.ts[3]+E.ts[4])/2, yq2=mR(E.f(tq2),E.dp);
   const lin=t=>vals[0]+(vals[vals.length-1]-vals[0])*t/tN;
   const good=P(E.f), wr=[P(lin),P(t=>E.f(tN-t)),P(t=>E.f(t)*0.6+vals[vals.length-1]*0.4)];
-  const tab=marks>=19?6:4, fin=E.kind==="int"?Math.round(E.tx):E.kind==="hm"?Math.round(E.tx):mR(E.tx,2);
-  const finPart=E.kind==="hm"?aNums("Answer in hours and minutes (nearest minute):",[mf("hours",Math.floor(fin/60),{tol:0}),mf("minutes",fin%60,{tol:0.6})])
-    :E.kind==="int"?aNums(`Answer (nearest whole ${E.tu.replace(/s$/,"")}):`,[mf("t",fin,{tol:0,unit:E.tu})]):aNums("Answer (2 decimal places):",[mf("t",E.tx,{tol:0.011,unit:E.tu})]);
+  const tMin=E.kind==="hm60"?E.tx*60:E.tx, tab=marks>=19?6:4, fin=E.kind==="int"?Math.round(E.tx):E.kind.startsWith("hm")?Math.round(tMin):mR(E.tx,2);
+  /* hours & minutes: rounding the minutes up or down both get the marks (the official solutions do both) */
+  const finPart=E.kind.startsWith("hm")?aNums("(iii) Answer in hours and minutes (nearest minute):",[mf("hours",Math.floor(fin/60),{tol:0}),mf("minutes",tMin-60*Math.floor(fin/60),{tol:1})])
+    :E.kind==="int"?aNums(`(iii) Answer (whole ${E.tu}):`,[mf("t",E.tx,{tol:1,unit:E.tu})]):aNums("(iii) Answer (2 decimal places):",[mf("t",E.tx,{tol:0.011,unit:E.tu})]);
   return mAuto({text:`${E.intro}${mEq(E.eq)}(i) Find the value of ${E.yv} after ${E.ts.join(", ").replace(/, (\d+)$/," and $1")} ${E.tu}. Neatly construct a table of values. ${E.dp?"Round to 1 decimal place.":"<b>Round all values to whole numbers.</b>"}<br>(ii) Draw a graph of ${E.yv} against t using the results from (i).<br>(iii) Using the mathematical model, determine ${E.ask}. Verify this value algebraically and indicate it on your graph.`,marks,
     sol:`(i)${mTable([["t ("+E.tu+")",...E.ts],[E.yv+" ("+E.yu+")",...vals.map(v=>mS(v,E.dp))]])}(ii) A smooth curve through the points (pencil, labelled axes with units):${good}
-      (iii) Let ${E.yv} = ${mS(E.T)}: ${E.isoTxt} = ${mS(E.iso,4)}<br>${E.solve} = <b>${mS(E.tx,2)} ${E.tu}</b>${E.kind==="int"?` → <b>${fin} ${E.tu}</b>`:E.kind==="hm"?` → ${fin} min = <b>${Math.floor(fin/60)} h ${fin%60} min</b>`:""}. Draw lines across from ${E.yv} = ${mS(E.T)} to the curve and down to the t-axis to show it on the graph.`,
+      (iii) Let ${E.yv} = ${mS(E.T)}: ${E.isoTxt} = ${mS(E.iso,4)}<br>${E.solve} = <b>${mS(E.tx,2)} ${E.tu}</b>${E.kind==="int"?` → <b>${fin} ${E.tu}</b>`:E.kind.startsWith("hm")?`${E.kind==="hm60"?` = ${mS(tMin,2)} min`:""} → ${fin} min = <b>${Math.floor(fin/60)} h ${fin%60} min</b>`:""}. Draw lines across from ${E.yv} = ${mS(E.T)} to the curve and down to the t-axis to show it on the graph.`,
     scheme:[`(i) ${tab} marks: a value for each time, correctly rounded (lose ½ per wrong value)`,"(ii) 6 marks: axes labelled with units, points plotted, smooth curve, pencil","(iii) 7 marks: substitute, isolate the e term, take ln, solve; show it on the graph"],
     parts:[mkM(aNums(`(i) Table of values (${E.dp?"1 decimal place":"whole numbers"}):`,E.ts.map((t,i)=>mf(`t = ${t}`,E.f(t),{tol:E.dp?0.051:0.5})),{grid:{rows:[E.yv],cols:E.ts.map(String)}}),tab),
-      mkM(aNums(`(ii) Draw the graph on paper. Read from your graph: estimate t when ${E.yv} = ${mS(yq2,E.dp)}.`,[mf("t",tq2,{tol:Math.max(tN*0.04,0.1),unit:E.tu})]),4),
-      mkM(aNums(`(ii) Read from your graph: estimate ${E.yv} when t = ${tm}.`,[mf(E.yv,ym,{tol:Math.max(span*0.06,0.5)})]),2),
-      mkM(aNums(`(iii) First isolate the e term: ${E.isoTxt.split(" = ")[0]} = (4 decimal places)`,[mf("value",E.iso,{tol:0.0006})]),2),
-      mkM(aNums("(iii) Solve for t exactly (2 decimal places):",[mf("t",E.tx,{tol:0.011,unit:E.tu})]),3),
-      mkM(finPart,2)]});});
+      mkM(aPick(`(ii) Your graph ${MGR}`,good,wr),6),
+      mkM(finPart,7)]});});
 
 /* ===================== m4 TRIGONOMETRY (Q4) ===================== */
 const D2R=Math.PI/180, R2D=180/Math.PI;
@@ -3511,7 +3542,14 @@ function mTri(nm,lab,angAt,angTxt){ /* nm: [top, bottom-left, bottom-right]; lab
     ${angTxt?`<text x="${AP[angAt][0]}" y="${AP[angAt][1]}" text-anchor="middle" fill="#B71C1C">${angTxt}</text>`:""}</g></svg>`;
 }
 const TRI_NAMES=[["D","E","F"],["P","Q","R"],["A","B","C"],["X","Y","Z"],["L","M","N"]];
-MITEM("ma-triangle","m4","Sine & cosine rules · past papers Q4(a)",(ctx,marks=9)=>{ const v=rint(1,3);
+MITEM("ma-triangle","m4","Sine & cosine rules · past papers Q4(a)",(ctx,marks=9)=>{ const v=rint(1,4);
+  if(v===4){ const [A,B,C]=pickOne(TRI_NAMES); let a1,b1,c1,sc; do{a1=rint(30,85);b1=rint(30,85);c1=180-a1-b1;sc=mR(rnd(12,60),1);}while(c1<20||Math.abs(a1-b1)<5);
+    const u=pickOne(["cm","m"]), sa=sc*Math.sin(a1*D2R)/Math.sin(c1*D2R), sb=sc*Math.sin(b1*D2R)/Math.sin(c1*D2R);
+    return mAuto({text:`In triangle ${A}${B}${C}, angle ${A} = ${a1}°, angle ${B} = ${b1}° and side ${A}${B} = ${sc.toFixed(1)} ${u}. Solve the triangle, i.e. find the remaining angle and the two unknown sides, correct to 2 decimal places.`,marks,
+      sol:`${C} = 180° − ${a1}° − ${b1}° = <b>${c1}°</b><br><b>Sine rule</b>: ${FR(`${B}${C}`,`sin ${A}`)} = ${FR(`${A}${B}`,`sin ${C}`)} → ${B}${C} = ${sc.toFixed(1)} × sin ${a1}° ÷ sin ${c1}° = <b>${mS(sa,2)} ${u}</b><br>
+        ${FR(`${A}${C}`,`sin ${B}`)} = ${FR(`${A}${B}`,`sin ${C}`)} → ${A}${C} = ${sc.toFixed(1)} × sin ${b1}° ÷ sin ${c1}° = <b>${mS(sb,2)} ${u}</b>`,
+      scheme:["1 mark: third angle from 180°","4 marks each: the two sides by the sine rule"],
+      parts:[mkM(aNums(`Angle ${C}:`,[mf(C,c1,{tol:0.01,unit:"°"})]),1),mkM(aNums(`Side ${B}${C} (2 d.p.):`,[mf(`${B}${C}`,sa,{tolRel:0.0015,unit:u})]),4),mkM(aNums(`Side ${A}${C} (2 d.p.):`,[mf(`${A}${C}`,sb,{tolRel:0.0015,unit:u})]),4)]}); }
   if(v===1){ const [A,B,C]=pickOne(TRI_NAMES); let s1,s3,th,s2,big,small; /* angle at B; s1 = BC (opp A), s3 = AB (opp C) */
     do{th=rint(35,120);s1=mR(rnd(18,60),1);s3=mR(rnd(15,55),1);s2=Math.sqrt(s1*s1+s3*s3-2*s1*s3*Math.cos(th*D2R));}while(Math.abs(s1-s3)<3);
     const sOpp=s1<s3?A:C, sLen=Math.min(s1,s3), angS=Math.asin(sLen*Math.sin(th*D2R)/s2)*R2D, other=s1<s3?C:A, angO=180-th-angS;
@@ -3528,7 +3566,7 @@ MITEM("ma-triangle","m4","Sine & cosine rules · past papers Q4(a)",(ctx,marks=9
     return mAuto({text:`In triangle ∆${a}${b}${c}, ∠${a}${b}${c} = ${th}°, |${a}${b}| = ${ab} m and |${b}${c}| = ${bc} m.<br>(i) Sketch the triangle and label the sides and angle appropriately.<br>(ii) Find |${a}${c}| using the cosine rule.<br>(iii) Find ∠${a}${c}${b} using the sine rule (Note: ∠${a}${c}${b} is an acute angle).`,marks,
       sol:`(i)${good}(ii) |${a}${c}|<sup>2</sup> = ${ab}<sup>2</sup> + ${bc}<sup>2</sup> − 2(${ab})(${bc}) cos ${th}° = ${mS(ac*ac,2)} → <b>|${a}${c}| = ${mS(ac,2)} m</b><br>(iii) ${FR(ab,`sin ∠${a}${c}${b}`)} = ${FR(mS(ac,2),`sin ${th}°`)} → sin ∠${a}${c}${b} = ${ab} sin ${th}° ÷ ${mS(ac,2)} = ${mS(Math.sin(C*D2R),4)} → <b>∠${a}${c}${b} = ${mS(C,2)}°</b>`,
       scheme:["(i) 1 mark: sketch","(ii) 4 marks: cosine rule","(iii) 4 marks: sine rule"],
-      parts:[mkM(aNums(`(i) Sketch it on paper first. (ii) |${a}${c}| (2 d.p.):`,[mf(`|${a}${c}|`,ac,{tolRel:0.0015,unit:"m"})]),5),mkM(aNums(`(iii) ∠${a}${c}${b} (degrees, 2 d.p.):`,[mf("angle",C,{tol:0.08,unit:"°"})]),4)]}); }
+      parts:[mkM(aPick("(i) Your sketch – which one is labelled like yours?",good,wr),1),mkM(aNums(`(ii) |${a}${c}| (2 d.p.):`,[mf(`|${a}${c}|`,ac,{tolRel:0.0015,unit:"m"})]),4),mkM(aNums(`(iii) ∠${a}${c}${b} (degrees, 2 d.p.):`,[mf("angle",C,{tol:0.08,unit:"°"})]),4)]}); }
   /* three sides: the angle facing the longest side by the cosine rule, then an acute angle by the sine rule */
   let s01,s02,s12; do{s01=rint(30,70);s02=rint(30,70);s12=rint(30,70);}while(!(s01>s02&&s02>s12&&s12+s02>s01+5));
   const Ang2=Math.acos((s02*s02+s12*s12-s01*s01)/(2*s02*s12))*R2D; /* at bottom-right vertex c, facing side ab (01) */
@@ -3538,32 +3576,42 @@ MITEM("ma-triangle","m4","Sine & cosine rules · past papers Q4(a)",(ctx,marks=9
     sol:`(i)${good}(ii) ${s01}<sup>2</sup> = ${s02}<sup>2</sup> + ${s12}<sup>2</sup> − 2(${s02})(${s12}) cos ∠${a}${c}${b} → cos ∠${a}${c}${b} = ${mS((s02*s02+s12*s12-s01*s01)/(2*s02*s12),4)} → <b>∠${a}${c}${b} = ${mS(Ang2,2)}°</b><br>
       (iii) ${FR(`sin ∠${a}${b}${c}`,s02)} = ${FR(`sin ${mS(Ang2,2)}°`,s01)} → sin ∠${a}${b}${c} = ${mS(Math.sin(Ang1*D2R),4)} → <b>∠${a}${b}${c} = ${mS(Ang1,2)}°</b>`,
     scheme:["(i) 1 mark: sketch","(ii) 4 marks: cosine rule for an angle","(iii) 4 marks: sine rule"],
-    parts:[mkM(aNums(`(i) Sketch it on paper first. (ii) ∠${a}${c}${b} (degrees, 2 d.p.):`,[mf("angle",Ang2,{tol:0.08,unit:"°"})]),5),mkM(aNums(`(iii) ∠${a}${b}${c} (degrees, 2 d.p.):`,[mf("angle",Ang1,{tol:0.08,unit:"°"})]),4)]});});
+    parts:[mkM(aPick("(i) Your sketch – which one is labelled like yours?",good,wr),1),mkM(aNums(`(ii) ∠${a}${c}${b} (degrees, 2 d.p.):`,[mf("angle",Ang2,{tol:0.08,unit:"°"})]),4),mkM(aNums(`(iii) ∠${a}${b}${c} (degrees, 2 d.p.):`,[mf("angle",Ang1,{tol:0.08,unit:"°"})]),4)]});});
+const WAVE_CTX=[{k:"v",amps:[50,100,120,150,200,240,325],step:5},
+  {k:"i",what:"current (in amps)",what0:"current",s:"i",u:"A",amps:[2,3,4,5,6,10],step:0.5},
+  {k:"y",what:"displacement (in cm) of a mass oscillating on a spring",what0:"displacement of a mass oscillating on a spring",s:"y",u:"cm",amps:[3,4,5,6,8,10],step:0.5,spring:true}];
+/* re-label a voltage question as current or spring displacement */
+function waveTr(W,q){ if(W.k==="v") return q;
+  const tr=x=>typeof x!=="string"?x:x.replace(/voltage \(in volts\) in an alternating circuit/g,W.spring?W.what:W.what+" in an alternating circuit").replace(/voltage in an alternating circuit/g,W.spring?W.what0:W.what0+" in an alternating circuit")
+    .replace(/(?<![(\w])v(?![\w)])/g,W.s).replace(/(\d) V\b/g,`$1 ${W.u}`).replace(/\(V\)/g,`(${W.u})`).replace(/to the nearest whole number/g,"to 1 decimal place").replace(/nearest whole number/g,"1 decimal place");
+  q.text=tr(q.text); q.sol=tr(q.sol); q.scheme=(q.scheme||[]).map(tr);
+  q.parts.forEach(p=>{ p.q=tr(p.q); if(p.f) p.f.forEach(f=>{ f.lab=tr(f.lab); if(f.unit==="V") f.unit=W.u; }); if(p.grid) p.grid.rows=p.grid.rows.map(tr); if(p.opts) p.opts=p.opts.map(tr); });
+  return q; }
 function waveSvg(g,x1,A,o={}){ const yr=[-A*1.2,A*1.2];
   return mPlot({w:o.w||230,h:o.h||150,x0:0,x1:x1*1.04,y0:yr[0],y1:yr[1],series:[{pts:mSamp(g,0,x1,80)}],xt:o.xt||[],xf:o.xf,yt:[-A,-A/2,0,A/2,A],labels:o.labels,xlab:o.xlab||"t",ylab:o.ylab||"v"}); }
 MITEM("ma-wave","m4","Trigonometric (periodic) functions · past papers Q4(b)",(ctx,marks=16)=>{ const v=rint(1,3);
-  if(v<3){ const A=pickOne([50,100,120,150,200,240,325]), w=pickOne([20,25,40,50,100]), T=2/w, f=t=>A*Math.sin(w*Math.PI*t), ts=[0,T/4,T/2,3*T/4,T];
-    let V1; do{V1=Math.round(A*rnd(0.2,0.9)/5)*5;}while(V1<=0||V1>=A||V1===A/2);
+  if(v<3){ const W=pickOne(WAVE_CTX), A=pickOne(W.amps), w=pickOne([20,25,40,50,100]), T=2/w, f=t=>A*Math.sin(w*Math.PI*t), ts=[0,T/4,T/2,3*T/4,T];
+    let V1; do{V1=Math.round(A*rnd(0.2,0.9)/W.step)*W.step;}while(V1<=0||V1>=A||V1===A/2);
     const t1=Math.asin(V1/A)/(w*Math.PI), eq=`v = ${A} sin(${w}πt)`;
     if(v===1){ const LB="ABCDE", n=pickOne([3,4,5,6,10]), te=pickOne([T/8,3*T/8,T/12]), ve=f(te);
       const fig=waveSvg(f,T,A,{xt:ts,xf:t=>mS(t,4),labels:ts.map((t,i)=>[t,f(t),LB[i]])});
-      return mAuto({text:`The instantaneous value of voltage (in volts) in an alternating circuit at any time t seconds is given by the periodic function${mEq(eq)}The graph shows this function over the domain 0 ≤ t ≤ ${mS(T)}.${fig}(i) Using the graph and the five points A to E, fill in a table of t and v.<br>(ii) What are the period and range of this function?<br>(iii) Find the value of t when the sine wave has completed ${n} full cycles.<br>(iv) Using the graph, estimate v to the nearest whole number when t = ${mS(te,5)} s.<br>(v) Using the model, solve for the first value of t when v = ${V1} V.`,marks,
+      return waveTr(W,mAuto({text:`The instantaneous value of voltage (in volts) in an alternating circuit at any time t seconds is given by the periodic function${mEq(eq)}The graph shows this function over the domain 0 ≤ t ≤ ${mS(T)}.${fig}(i) Using the graph and the five points A to E, fill in a table of t and v.<br>(ii) What are the period and range of this function?<br>(iii) Find the value of t when the sine wave has completed ${n} full cycles.<br>(iv) Using the graph, estimate v to the nearest whole number when t = ${mS(te,5)} s.<br>(v) Using the model, solve for the first value of t when v = ${V1} V.`,marks,
         sol:`(i)${mTable([["Point",...LB.split("")],["t",...ts.map(t=>mS(t,4))],["v",...ts.map(t=>mS(f(t),2))]])}(ii) Period T = 2π ÷ ω = 2π ÷ ${w}π = <b>${mS(T)} s</b>; range <b>[−${A}, ${A}]</b><br>(iii) ${n} × ${mS(T)} = <b>${mS(n*T,4)} s</b><br>(iv) From the graph ≈ <b>${Math.round(ve)} V</b> (exactly ${A} sin(${w}π × ${mS(te,5)}) = ${mS(ve,2)})<br>
           (v) ${V1} = ${A} sin(${w}πt) → sin(${w}πt) = ${mS(V1/A,4)} → ${w}πt = sin<sup>−1</sup>(${mS(V1/A,4)}) = ${mS(Math.asin(V1/A),4)} rad (calculator in <b>radians</b>) → t = ${mS(Math.asin(V1/A),4)} ÷ ${w}π = <b>${mS(t1,4)} s</b>`,
         scheme:["(i) 5 marks","(ii) 2 marks: T = 2π/ω and the range","(iii) 2 marks","(iv) 3 marks: read from the graph","(v) 4 marks: sin⁻¹ in radians, then divide"],
         parts:[mkM(aNums("(i) Fill in the table:",[...ts.map((t,i)=>mf(`t at ${LB[i]}`,t,{tol:1e-6})),...ts.map((t,i)=>mf(`v at ${LB[i]}`,Math.round(f(t)),{tol:0.5}))],{grid:{rows:["t (s)","v (V)"],cols:LB.split("")}}),5),
           mkM(aNums("(ii) Period and range:",[mf("period T",T,{tol:1e-6,unit:"s"}),mf("lowest v",-A,{tol:0}),mf("highest v",A,{tol:0})]),2),
           mkM(aNums(`(iii) Time for ${n} full cycles:`,[mf("t",n*T,{tol:1e-6,unit:"s"})]),2),
-          mkM(aNums(`(iv) Estimate of v at t = ${mS(te,5)} s (nearest whole number):`,[mf("v",ve,{tol:Math.max(A*0.06,3),unit:"V"})]),3),
-          mkM(aNums(`(v) First t when v = ${V1} V (4 decimal places):`,[mf("t",t1,{tol:0.00006,unit:"s"})]),4)]}); }
+          mkM(aNums(`(iv) Estimate of v at t = ${mS(te,5)} s (nearest whole number):`,[mf("v",ve,{tol:Math.max(A*0.06,W.step),unit:"V"})]),3),
+          mkM(aNums(`(v) First t when v = ${V1} V (4 decimal places):`,[mf("t",t1,{tol:0.00006,unit:"s"})]),4)]})); }
     const ang=[0,0.5,1,1.5,2], good=waveSvg(f,T,A,{xt:ts,xf:t=>mS(t,4)}), wr=[waveSvg(t=>A*Math.cos(w*Math.PI*t),T,A,{xt:ts,xf:t=>mS(t,4)}),waveSvg(t=>A*Math.sin(2*w*Math.PI*t),T,A,{xt:ts,xf:t=>mS(t,4)}),waveSvg(t=>-A*Math.sin(w*Math.PI*t),T,A,{xt:ts,xf:t=>mS(t,4)})];
-    return mAuto({text:`The instantaneous value of voltage in an alternating circuit at any time t seconds is given by the periodic function${mEq(eq)}(i) Copy and fill in the table for t = ${ts.map(t=>mS(t,4)).join(", ")}: the value of ${w}πt and of v.<br>(ii) Plot the graph of the function within the given domain.<br>(iii) Find the period and range of this function.<br>(iv) Solve for the first value of t when v = ${V1} V, using the function.`,marks,
+    return waveTr(W,mAuto({text:`The instantaneous value of voltage in an alternating circuit at any time t seconds is given by the periodic function${mEq(eq)}(i) Copy and fill in the table for t = ${ts.map(t=>mS(t,4)).join(", ")}: the value of ${w}πt and of v.<br>(ii) Plot the graph of the function within the given domain.<br>(iii) Find the period and range of this function.<br>(iv) Solve for the first value of t when v = ${V1} V, using the function.`,marks,
       sol:`(i)${mTable([["t",...ts.map(t=>mS(t,4))],[`${w}πt`,"0","π/2","π","3π/2","2π"],["v",...ts.map(t=>mS(f(t),2))]])}(ii)${good}(iii) Period = 2π ÷ ${w}π = <b>${mS(T)} s</b>; range <b>[−${A}, ${A}]</b><br>(iv) sin(${w}πt) = ${V1} ÷ ${A} = ${mS(V1/A,4)} → ${w}πt = ${mS(Math.asin(V1/A),4)} (radians) → <b>t = ${mS(t1,4)} s</b>`,
       scheme:["(i) 5 marks","(ii) 5 marks: plotted points joined by a smooth curve","(iii) 2 marks","(iv) 4 marks"],
       parts:[mkM(aNums(`(i) Fill in the table (${w}πt as a multiple of π, e.g. 0.5 for π/2):`,[...ts.map((t,i)=>mf(`${w}πt ÷ π at t = ${mS(t,4)}`,ang[i],{tol:0.001})),...ts.map(t=>mf(`v at t = ${mS(t,4)}`,Math.round(f(t)),{tol:0.5}))],{grid:{rows:[`${w}πt (× π)`,"v"],cols:ts.map(t=>mS(t,4))}}),5),
-        mkM(aNums("(ii) Plot it on paper. Read from your graph (nearest whole number):",[mf(`v at t = ${mS(T/8,5)}`,f(T/8),{tol:Math.max(A*0.06,3),unit:"V"}),mf(`v at t = ${mS(7*T/8,5)}`,f(7*T/8),{tol:Math.max(A*0.06,3),unit:"V"})]),5),
+        mkM(aPick(`(ii) Your graph ${MGR}`,good,wr),5),
         mkM(aNums("(iii) Period and range:",[mf("period",T,{tol:1e-6,unit:"s"}),mf("lowest v",-A,{tol:0}),mf("highest v",A,{tol:0})]),2),
-        mkM(aNums(`(iv) First t when v = ${V1} V (4 decimal places):`,[mf("t",t1,{tol:0.00006,unit:"s"})]),4)]}); }
+        mkM(aNums(`(iv) First t when v = ${V1} V (4 decimal places):`,[mf("t",t1,{tol:0.00006,unit:"s"})]),4)]})); }
   /* y = R cos(θ/n − π/2) with θ in multiples of π */
   const R=pickOne([2,3,4,5,10]), n=pickOne([2,3,4]), g=th=>R*Math.cos(th/n-Math.PI/2), th=[0.5,1,1.5,2,2.5].map(k=>k*n), ang=[0,0.5,1,1.5,2];
   const pis=k=>{const f=mFrac(Math.round(k*4),4); if(f==="0")return "0"; if(f==="1")return "π"; if(!f.includes("/"))return `${f}π`; const [nu,de]=f.split("/"); return `${nu==="1"?"":nu}π/${de}`;};
@@ -3575,7 +3623,7 @@ MITEM("ma-wave","m4","Trigonometric (periodic) functions · past papers Q4(b)",(
       (v) ${toMax>0?R:-R} = ${R} cos(θ/${n} − π/2) → cos(θ/${n} − π/2) = ${toMax} → θ/${n} − π/2 = ${toMax>0?"0":"π"} → <b>θ = ${pis(thS)}</b>`,
     scheme:["(i) 5 marks","(ii) 3 marks","(iii) 2 marks","(iv) 2 marks","(v) 4 marks"],
     parts:[mkM(aNums("(i) Fill in the table (angles as a multiple of π, e.g. 1.5 for 3π/2):",[...th.map((k,i)=>mf(`angle at θ = ${pis(k).replace(/<[^>]+>/g,"")}`,ang[i],{tol:0.001})),...th.map(k=>mf(`y at θ = ${pis(k).replace(/<[^>]+>/g,"")}`,mR(g(X(k)),4),{tol:0.01}))],{grid:{rows:[`θ/${n} − π/2 (× π)`,"y"],cols:th.map(pis)}}),5),
-      mkM(aNums(`(ii) Plot it on paper. Read from your graph: y when θ = ${pis(1.25*n)} (1 d.p.)`,[mf("y",g(1.25*n*Math.PI),{tol:Math.max(R*0.08,0.15)})]),3),
+      mkM(aPick(`(ii) Your graph ${MGR}`,good,wr),3),
       mkM(aNums("(iii) Period (as a multiple of π) and range:",[mf("period ÷ π",2*n,{tol:0.001}),mf("lowest y",-R,{tol:0}),mf("highest y",R,{tol:0})]),2),
       mkM(aNums(`(iv) y when θ = ${pis(tq)} (2 decimal places):`,[mf("y",yq,{tol:0.006})]),2),
       mkM(aNums(`(v) First θ when y = ${toMax>0?R:-R} (as a multiple of π):`,[mf("θ ÷ π",thS,{tol:0.001})]),4)]});});
@@ -3990,6 +4038,80 @@ mCards("m4",[
   ["Calculator mode","Radians when the angle contains π (sin(50πt)); degrees for triangles."],
   ["Solving A sin(ωt) = v","sin(ωt) = v ÷ A → ωt = sin<sup>−1</sup>(v ÷ A) in radians → t = that ÷ ω."],
   ["Radians ↔ degrees","π rad = 180°, so π/2 = 90°, 2π = 360°."]]);
+
+/* ===================== Intro Maths – extra variety (Dec 2026) =====================
+   More settings for the same exam question types (Handouts 20–22, past papers 2023–25).
+   Loaded after maths_bank.js: pushes into its context arrays and adds one Q2 model. */
+
+/* ---- Q1(b): more straight-line experiments ---- */
+LIN_CTX.push(
+  ()=>({intro:"A copper wire is clamped at its top end and loads are hung from its lower end. The length of the wire (<b>L</b>, in mm) is recorded for different loads (<b>F</b>, in newtons):",
+    xs:[2,4,6,8,10,12],a:pickOne([0.4,0.5,0.6,0.75]),b:pickOne([800,850,900,1000]),xv:"F",yv:"L",xn:"Load F (N)",yn:"Length L (mm)",xu:"N",yu:"mm",
+    rate:"length of the wire with respect to the load",ask:pickOne([15,18,20]),askTxt:x=>`the length of the wire when a load of ${x} N is hung from it`}),
+  ()=>({intro:"The pressure (<b>P</b>, in kPa) is measured at different depths (<b>d</b>, in metres) below the surface of a freshwater lake:",
+    xs:[0,2,4,6,8,10],a:pickOne([9.8,9.81]),b:pickOne([100,101,101.3]),xv:"d",yv:"P",xn:"Depth d (m)",yn:"Pressure P (kPa)",xu:"m",yu:"kPa",
+    rate:"pressure with respect to depth",ask:pickOne([15,20,25]),askTxt:x=>`the pressure at a depth of ${x} m`}),
+  ()=>({intro:"The speed of sound in air (<b>v</b>, in m/s) is measured at different air temperatures (<b>T</b>, in °C):",
+    xs:[0,10,20,30,40],a:0.6,b:pickOne([331,331.5,332]),xv:"T",yv:"v",xn:"Temperature T (°C)",yn:"Speed of sound v (m/s)",xu:"°C",yu:"m/s",
+    rate:"speed of sound with respect to air temperature",ask:pickOne([-10,45,50]),askTxt:x=>`the speed of sound when the air temperature is ${x} °C`}),
+  ()=>({intro:"Water drains steadily from a laboratory tank. The depth of water in the tank (<b>D</b>, in cm) is recorded every five minutes (<b>t</b>, in minutes):",
+    xs:[0,5,10,15,20,25],a:pickOne([-1.2,-1.5,-1.8,-2]),b:pickOne([80,90,95,100]),xv:"t",yv:"D",xn:"Time t (min)",yn:"Depth D (cm)",xu:"min",yu:"cm",
+    rate:"depth of water with respect to time",ask:pickOne([30,35]),askTxt:x=>`the depth of water in the tank after ${x} minutes`}),
+  ()=>({intro:"A rechargeable battery is used to power a data logger. Its voltage (<b>V</b>, in volts) is measured every four hours (<b>t</b>, in hours):",
+    xs:[0,4,8,12,16,20],a:pickOne([-0.03,-0.04,-0.05]),b:pickOne([12.4,12.6,12.8]),xv:"t",yv:"V",xn:"Time t (hours)",yn:"Voltage V (volts)",xu:"hours",yu:"V",
+    rate:"voltage with respect to time",ask:pickOne([30,36,40]),askTxt:x=>`the voltage of the battery after ${x} hours`}),
+  ()=>({intro:"The height of a seedling (<b>H</b>, in cm) is measured every two days (<b>d</b>, in days) during the early part of its growth:",
+    xs:[2,4,6,8,10,12],a:pickOne([0.8,1.2,1.4,1.5]),b:pickOne([1.5,2.5,3,4]),xv:"d",yv:"H",xn:"Time d (days)",yn:"Height H (cm)",xu:"days",yu:"cm",
+    rate:"height of the seedling with respect to time",ask:pickOne([14,15,18]),askTxt:x=>`the height of the seedling after ${x} days`}),
+  ()=>({intro:"A brass rod is heated and its length (<b>L</b>, in mm) is measured at different temperatures (<b>T</b>, in °C):",
+    xs:[20,40,60,80,100],a:pickOne([0.02,0.025,0.03]),b:pickOne([499.6,599.5,749.4]),xv:"T",yv:"L",xn:"Temperature T (°C)",yn:"Length L (mm)",xu:"°C",yu:"mm",
+    rate:"length of the rod with respect to temperature",ask:pickOne([150,200]),askTxt:x=>`the length of the rod at ${x} °C`}),
+  ()=>({intro:"A laboratory hires out a spectrometer. The total charge (<b>C</b>, in €) depends on the number of hours (<b>h</b>) it is used:",
+    xs:[1,2,3,4,5,6],a:pickOne([12.5,15,17.5,20]),b:pickOne([40,45,50,60]),xv:"h",yv:"C",xn:"Time h (hours)",yn:"Charge C (€)",xu:"hours",yu:"€",
+    rate:"charge with respect to the number of hours",ask:pickOne([8,10,12]),askTxt:x=>`the charge for ${x} hours of use`}),
+  ()=>({intro:"A solution is cooled in an ice bath and its temperature (<b>θ</b>, in °C) is recorded every minute (<b>t</b>, in minutes):",
+    xs:[0,1,2,3,4,5],a:pickOne([-2.5,-3,-3.5,-4]),b:pickOne([45,48,50,52]),xv:"t",yv:"θ",xn:"Time t (min)",yn:"Temperature θ (°C)",xu:"min",yu:"°C",
+    rate:"temperature with respect to time",ask:pickOne([7,8]),askTxt:x=>`the temperature of the solution after ${x} minutes`})
+);
+
+/* ---- Q3(b): more exponential models (always against time t) ---- */
+EXP_CTX.push(
+  ()=>{const m0=pickOne([40,50,80,100]),k=pickOne([0.03,0.04,0.05,0.06]),f=t=>m0*Math.exp(-k*t),T=Math.round(f(rnd(12,40))/5)*5||5;
+    return {intro:"A sample of a radioactive isotope decays so that the mass remaining (m, in grams) after t years is given by:",eq:`m = ${m0}e<sup>−${k}t</sup>`,
+      f,ts:[0,10,20,30,40,50],yv:"m",yu:"g",tu:"years",dp:1,T,ask:`the time taken for the mass to fall to ${T} g (2 decimal places)`,
+      iso:T/m0,isoTxt:`e<sup>−${k}t</sup> = ${FR(T,m0)}`,tx:Math.log(T/m0)/-k,solve:`${T} = ${m0}e<sup>−${k}t</sup> → −${k}t = ln(${mFrac(T,m0)}) → t = ln(${mFrac(T,m0)}) ÷ (−${k})`,kind:"dp2"};},
+  ()=>{const V0=pickOne([6,9,12]),k=pickOne([0.4,0.5,0.6]),f=t=>V0*(1-Math.exp(-k*t)),T=mR(V0*pickOne([0.5,0.6,0.7,0.75]),1);
+    return {intro:"A capacitor is charged through a resistor. The voltage across it (V, in volts) t seconds after the switch is closed is given by:",eq:`V = ${V0}(1 − e<sup>−${k}t</sup>)`,
+      f,ts:[0,1,2,3,4,5,6],yv:"V",yu:"V",tu:"seconds",dp:1,T,ask:`the time taken for the voltage to reach ${mS(T)} V (2 decimal places)`,
+      iso:1-T/V0,isoTxt:`e<sup>−${k}t</sup> = ${mS(1-T/V0,4)}`,tx:Math.log(1-T/V0)/-k,solve:`${mS(T)} = ${V0}(1 − e<sup>−${k}t</sup>) → e<sup>−${k}t</sup> = 1 − ${FR(mS(T),V0)} = ${mS(1-T/V0,4)} → t = ln(${mS(1-T/V0,4)}) ÷ (−${k})`,kind:"dp2"};},
+  ()=>{const C0=pickOne([8,10,12,15]),k=pickOne([0.2,0.25,0.3]),f=t=>C0*Math.exp(-k*t),T=mR(f(rnd(2,8)),0)||1;
+    return {intro:"After a single dose, the concentration of an antibiotic in a patient's blood (C, in mg/L) t hours later is modelled by:",eq:`C = ${C0}e<sup>−${k}t</sup>`,
+      f,ts:[0,2,4,6,8,10],yv:"C",yu:"mg/L",tu:"hours",dp:1,T,ask:`the time (in hours and minutes) for the concentration to fall to ${T} mg/L`,
+      iso:T/C0,isoTxt:`e<sup>−${k}t</sup> = ${FR(T,C0)}`,tx:Math.log(T/C0)/-k,solve:`−${k}t = ln(${mFrac(T,C0)}) → t = ln(${mFrac(T,C0)}) ÷ (−${k}) hours, then convert to minutes`,kind:"hm60"};},
+  ()=>{const Y0=pickOne([2,3,5]),k=pickOne([0.3,0.35,0.4]),f=t=>Y0*Math.exp(k*t),T=Math.round(f(rnd(2.5,7.5)));
+    return {intro:"The mass of yeast (Y, in grams) in a fermentation vessel t days after it is started is modelled by:",eq:`Y = ${Y0}e<sup>${k}t</sup>`,
+      f,ts:[0,1,2,3,4,5,6,7,8],yv:"Y",yu:"g",tu:"days",dp:1,T,ask:`how many days it takes for the mass of yeast to reach ${T} g (2 decimal places)`,
+      iso:T/Y0,isoTxt:`e<sup>${k}t</sup> = ${FR(T,Y0)}`,tx:Math.log(T/Y0)/k,solve:`${k}t = ln(${mFrac(T,Y0)}) → t = ln(${mFrac(T,Y0)}) ÷ ${k}`,kind:"dp2"};},
+  ()=>{const D=pickOne([150,160,175,180]),k=pickOne([0.06,0.07,0.08]),f=t=>25+D*Math.exp(-k*t),T=Math.round(f(rnd(8,25))/5)*5;
+    return {intro:"A hot metal block is left to cool on a bench. Its temperature (θ, in °C) t minutes later is modelled by:",eq:`θ = 25 + ${D}e<sup>−${k}t</sup>`,
+      f,ts:[0,5,10,15,20,25,30],yv:"θ",yu:"°C",tu:"minutes",dp:0,T,ask:`the time taken for the block to cool to ${T} °C. State the answer as an integer value`,
+      iso:(T-25)/D,isoTxt:`e<sup>−${k}t</sup> = ${FR(T-25,D)}`,tx:Math.log((T-25)/D)/-k,solve:`${T} − 25 = ${D}e<sup>−${k}t</sup> → −${k}t = ln(${mFrac(T-25,D)}) → t = ln(${mFrac(T-25,D)}) ÷ (−${k})`,kind:"int"};}
+);
+
+/* ---- Q2(b): profit model (maximum point of a ∩ quadratic) ---- */
+const PROFIT_CTX=[["A small brewery","crates of beer"],["A cosmetics laboratory","batches of cream"],["A bakery","trays of bread"],["A 3D-printing workshop","printed parts"],["A plant nursery","seedling trays"]];
+MITEM("ma-quad-profit","m2",`${MSRC.L21} · past papers Q2(b)`,(ctx,marks=11)=>{ const [who,unit]=pickOne(PROFIT_CTX);
+  let r1,r2; do{r1=rint(4,20);r2=r1+2*rint(4,16);}while(r2>60);
+  const b=r1+r2, c=r1*r2, P=x=>-x*x+b*x-c, h=b/2, k=P(h); let x0; do{x0=rint(r1+1,r2-1);}while(x0===h);
+  return mAuto({text:`${who} models its daily profit using${mEq(`P = −x<sup>2</sup> + ${b}x − ${c}`)}where P is the daily profit (measured in €'00s, i.e. hundreds of euro) from producing x ${unit}. Determine, using the model:<br>(i) the daily profit from producing ${x0} ${unit};<br>(ii) the two levels of production at which the company breaks even (P = 0);<br>(iii) the level of production which will maximise the daily profit, and find this maximum profit.`,marks,
+    sol:`(i) P = −(${x0})<sup>2</sup> + ${b}(${x0}) − ${c} = ${P(x0)} → <b>€${mThou(P(x0)*100)}</b><br>
+      (ii) 0 = −x<sup>2</sup> + ${b}x − ${c} → x<sup>2</sup> − ${b}x + ${c} = 0 → (x − ${r1})(x − ${r2}) = 0 → <b>x = ${r1} or x = ${r2}</b> ${unit}<br>
+      (iii) x = −b ÷ 2a = −${b} ÷ 2(−1) = <b>${h} ${unit}</b>; P = −(${h})<sup>2</sup> + ${b}(${h}) − ${c} = ${k} → <b>€${mThou(k*100)}</b>`,
+    scheme:["(i) 1 mark","(ii) 6 marks: set P = 0, factorise or use the roots formula","(iii) 4 marks: x = −b/2a, then the profit"],
+    parts:[mkM(aNums(`(i) Daily profit from ${x0} ${unit}:`,[mf("Profit (€)",P(x0)*100,{tol:1,unit:"€"})]),1),
+      mkM(aNums("(ii) Break-even levels (smaller first):",[mf("smaller x",r1,{tol:0.01}),mf("larger x",r2,{tol:0.01})]),6),
+      mkM(aNums("(iii) Level that maximises profit, and the maximum profit:",[mf("x",h,{tol:0.01}),mf("maximum profit (€)",k*100,{tol:1})]),4)]});});
+MATHS_LAYOUT.Q2.push([["ma-quad-roots",14],["ma-quad-profit",11]]);
 
 const SELF=(text,marks)=>()=>({text,marks,type:"self",sol:"Placeholder model answer – the real one will come from your lecture notes.",scheme:Array.from({length:marks},(_,i)=>`Placeholder marking point ${i+1}`)});
 const SUBS=[["sodium chloride","NaCl",58.44],["water","H<sub>2</sub>O",18.02],["sodium hydroxide","NaOH",40.00],["calcium carbonate","CaCO<sub>3</sub>",100.09],["glucose","C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>",180.16]];
@@ -5024,7 +5146,7 @@ function paperChoice(k){
 }
 const fmtInput=t=>t.replace(/e(-?)(\d*)/,(m,sg,d)=>` × 10<sup>${sg?"−":""}${d||"□"}</sup>`).replace(/^-/,"−");
 function written(){
-  S.view="w"; { const s0=S.steps[S.i]; if(s0.type==="auto"&&S.aiObj!==s0){ S.aiObj=s0; S.pi=0; S.pa=null; S.pres=[]; S.ansLog=[]; S.warn=""; } }
+  S.view="w"; { const s0=S.steps[S.i]; if(s0.type==="auto"&&S.aiObj!==s0){ S.aiObj=s0; S.pi=0; S.pa=null; S.pres=[]; S.ansLog=[]; S.warn=""; S.sa=[]; S.warnedEmpty=false; } }
   const st=S.steps[S.i], n=S.steps.length, showSol=S.phase!=="answer", fin=S.i===n-1, paper=S.mode==="paper";
   const TP=topicsOf(S.mod), label=paper?TP[st.t]:S.mode==="topic"?"Topic practice · "+TP[st.t]:"Weak spots · "+TP[st.t];
   const showAns=v=>Math.abs(v)>=1e5||(Math.abs(v)<1e-3&&v!==0)?sci(v,3):String(sf(v,4));
@@ -5051,7 +5173,7 @@ function written(){
   const skipChips=paper&&S.phase==="answer"?[["SKIP","wskip"],...(st.sec==="B"&&S.steps.slice(S.i+1).some(x=>x.grp===st.grp)?[["SKIP "+st.grp,"wskipq"]]:[])]:[];
   let bot;
   if(st.type==="auto"&&S.phase==="answer"){
-    bot=autoBottom(st,paper,fin,skipChips);
+    bot=sheetOn(st)?sheetBottom(st,paper,fin,skipChips):autoBottom(st,paper,fin,skipChips);
   } else if(st.type==="num"&&S.phase==="answer"){
     const keys=["7","8","9","⌫","C","4","5","6","−",".","1","2","3","0","×10ⁿ"];
     bot=`${chiprow([["QUIT","quitask","r"],...skipChips],"","")}
@@ -5146,12 +5268,46 @@ const AUTO_ACT={
 };
 /* typing into boxes keeps the answer without redrawing the screen */
 function autoInput(e){ const el=e.target; if(!el.matches||!el.matches("input[data-fld]"))return;
-  const k=el.dataset.fld; if(k==="t"){ S.pa=el.value; const pv=el.parentElement.querySelector(".aprev.live"); if(pv) pv.innerHTML=el.value?(pv.dataset.mode==="formula"?prettyF(el.value):prettyConf(el.value)):""; } else S.pa={...(S.pa||{}),[k]:el.value};
+  const k=el.dataset.fld; if(k.includes(":")){ const [a,b]=k.split(":"); S.sa=S.sa||[]; S.sa[a]={...(S.sa[a]||{}),[b]:el.value}; if(S.warn){S.warn="";S.warnedEmpty=false;} return; } if(k==="t"){ S.pa=el.value; const pv=el.parentElement.querySelector(".aprev.live"); if(pv) pv.innerHTML=el.value?(pv.dataset.mode==="formula"?prettyF(el.value):prettyConf(el.value)):""; } else S.pa={...(S.pa||{}),[k]:el.value};
   if(S.warn){S.warn="";} }
 function autoKey(e){ /* Enter checks / moves on; inside a box other keys are left alone */
   if(e.key!=="Enter")return false; e.preventDefault();
   if(S.phase==="done")return false;
+  const st=S.steps[S.i];
+  if(sheetOn(st)){ if(sheetDone(st)){ AUTO_ACT.anext(); return true; }
+    const ins=[...document.querySelectorAll(".aw.sheet input.ain:not([disabled])")], i=ins.indexOf(e.target);
+    if(i>=0&&i<ins.length-1){ ins[i+1].focus(); return true; } AUTO_ACT.scheck(); return true; }
   if(S.pres[S.pi]) AUTO_ACT.anext(); else AUTO_ACT.acheck(); return true; }
+/* ===== Maths: the whole question on one answer sheet, one CHECK for every part ===== */
+const sheetOn=st=>S.mod==="maths"&&st.type==="auto"&&st.parts.every(p=>p.k==="nums"||p.k==="pick");
+const sheetDone=st=>S.pres.length===st.parts.length&&S.pres.every(Boolean);
+const sheetEmpty=st=>st.parts.reduce((a,p,pi)=>a+(p.k==="pick"?((S.sa||[])[pi]==null?1:0):p.f.filter((_,i)=>String(((S.sa||[])[pi]||{})[i]??"").trim()==="").length),0);
+function sheetBottom(st,paper,fin,skipChips){
+  const done=sheetDone(st), sa=S.sa||(S.sa=[]), got=done?S.pres.reduce((a,r)=>a+r.got,0):0;
+  const box=(pi,i,f)=>{const r=done?S.pres[pi]:null; return `<input class="ain${r?(r.ok[i]?" good":" bad"):""}" data-fld="${pi}:${i}" inputmode="text" enterkeyhint="next" autocomplete="off" value="${escA((sa[pi]||{})[i])}" ${done?"disabled":""} aria-label="${escA(String(f.lab).replace(/<[^>]+>/g,""))}">`;};
+  const fix=(pi,i)=>done&&!S.pres[pi].ok[i]?`<span class="acor">${fmtAns(st.parts[pi].f[i].a)}</span>`:"";
+  const body=st.parts.map((p,pi)=>{ const r=done?S.pres[pi]:null;
+    const mk=`<span class="smk${r?(r.got===p.m?" good":r.got?" part":" bad"):""}">${r?`${r.got===p.m?"✓ ":r.got?"":"✗ "}${r.got}/${p.m}`:`[${p.m}]`}</span>`;
+    const inner=p.k==="pick"?`<div class="sopts${p.opts.some(o=>/<svg/.test(o))?" figs":""}">${p.opts.map((o,i)=>{const sel=sa[pi]===i; return `<button class="ao${done?(i===p.a?" good":sel?" bad":""):(sel?" sel":"")}" data-act="spk" data-arg="${pi}:${i}" ${done?"disabled":""}><span class="ak">${"ABCDEFGH"[i]}</span><span>${o}</span></button>`;}).join("")}</div>`
+      :p.grid?(()=>{const {rows,cols}=p.grid; return `<div class="agw" style="overflow-x:auto;max-width:100%"><table class="qt agrid"><tr><th></th>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>${rows.map((rw,ri)=>`<tr><td>${rw}</td>${cols.map((_,ci)=>{const i=ri*cols.length+ci;return `<td>${box(pi,i,p.f[i])}${fix(pi,i)}</td>`;}).join("")}</tr>`).join("")}</table></div>`;})()
+      :p.f.map((f,i)=>`<label class="arow"><span class="alab">${f.lab}</span>${box(pi,i,f)}${f.unit?`<span class="aun">${f.unit}</span>`:""}${fix(pi,i)}</label>`).join("");
+    return `<div class="spart"><div class="aq">${mk}${p.q}</div>${inner}</div>`;}).join("");
+  const bar=done
+    ? `<div class="abar"><span class="ares ${got===st.marks?"good":got?"part":"bad"}">${got===st.marks?"✓ ":""}${got} / ${st.marks}</span><button class="pb mint center" data-act="anext">See model answer ▶</button></div>`
+    : `<div class="abar">${S.warn?`<span class="ares bad" style="font-size:11px">${S.warn}</span>`:""}<button class="pb mint center" data-act="scheck">CHECK ALL</button></div>`;
+  const chips=done?[["QUIT","quitask","r"]]:[["QUIT","quitask","r"],...skipChips];
+  return `${chiprow(chips,"","")}<div class="ahd"><span>Answer sheet · ${st.parts.length} part${st.parts.length>1?"s":""}</span><span>${st.marks} marks</span></div><div class="aw sheet">${body}</div>${bar}`;
+}
+AUTO_ACT.spk=function(arg){ const st=S.steps[S.i]; if(!sheetOn(st)||sheetDone(st))return; const [pi,i]=arg.split(":").map(Number);
+  /* keep typed boxes: they are stored on input already */ S.sa=S.sa||[]; S.sa[pi]=i; S.warn=""; S.warnedEmpty=false;
+  const el=document.querySelector(".aw.sheet"), sc=el?el.scrollTop:0; written(); const el2=document.querySelector(".aw.sheet"); if(el2) el2.scrollTop=sc; };
+AUTO_ACT.scheck=function(){ const st=S.steps[S.i]; if(!sheetOn(st)||sheetDone(st))return;
+  const empty=sheetEmpty(st), el=document.querySelector(".aw.sheet"), sc=el?el.scrollTop:0;
+  if(empty&&!S.warnedEmpty){ S.warnedEmpty=true; S.warn=`${empty} box${empty>1?"es are":" is"} empty – tap CHECK ALL again to mark anyway`; written(); return; }
+  st.parts.forEach((p,pi)=>{ S.pres[pi]=markPart(p,p.k==="pick"?(S.sa||[])[pi]:(S.sa||[])[pi]||{}); S.ansLog[pi]=(S.sa||[])[pi]; });
+  S.pi=st.parts.length-1; S.warn="";
+  S.pres.reduce((a,r)=>a+r.got,0)===st.marks?SFX.good():SFX.bad(); written();
+  const el2=document.querySelector(".aw.sheet"); if(el2) el2.scrollTop=sc; };
 function writtenResults(){
   S.view="wres"; const TP=topicsOf(S.mod), paper=S.mode==="paper", sect=paper&&S.steps.some(s=>s.sec);
   let tot,got,rows="";
@@ -5241,7 +5397,7 @@ const ACT={
     if(S.i<S.steps.length-1){S.i++;S.input="";S.phase="answer";written();} else writtenResults(); }
 };
 Object.assign(ACT,AUTO_ACT,IMG_ACT);
-const QUIET=["apk","atk","aso","acheck","pick","check","tile","hl","hr","prev","next","ppick","fknew","fmiss"];
+const QUIET=["scheck","spk","apk","atk","aso","acheck","pick","check","tile","hl","hr","prev","next","ppick","fknew","fmiss"];
 function handle(e){const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
   if(!QUIET.includes(b.dataset.act))SFX.tap(); ACT[b.dataset.act](b.dataset.arg);}
 TOP.addEventListener("click",handle); BOT.addEventListener("click",handle); BOT.addEventListener("input",autoInput);
